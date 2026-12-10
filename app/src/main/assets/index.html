@@ -20,15 +20,42 @@ header{background:#101827;padding:9px 13px;display:flex;justify-content:space-be
 <div class="subrow"><button id="start">ONDOA / ANZA</button><button id="horn">HONI 🔊</button><button id="reset">ANZA UPYA</button></div><div class="note">Intaneti inahitajika kwa ramani ya satellite na 3D.</div></div></div>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r152/three.min.js"></script>
 <script>
-(()=>{const $=id=>document.getElementById(id),cv=$('game'),area=$('scene');let renderer,scene,camera,bus,road,speed=0,km=0,steer=0,gas=false,brake=false,started=false,gear='N',last=0;
+(()=>{const $=id=>document.getElementById(id),cv=$('game'),area=$('scene');let renderer,scene,camera,bus,road,wheels=[],speed=0,km=0,steer=0,gas=false,brake=false,started=false,gear='N',last=0;
 function box(g,w,h,d,x,y,z,mat){let o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);o.position.set(x,y,z);o.castShadow=true;g.add(o);return o}
-function buildBus(){let g=new THREE.Group(),white=new THREE.MeshStandardMaterial({color:0xe9edf0,roughness:.4}),black=new THREE.MeshStandardMaterial({color:0x10151d,metalness:.2}),orange=new THREE.MeshStandardMaterial({color:0xff8c00}),glass=new THREE.MeshStandardMaterial({color:0x17394e,metalness:.35,roughness:.15}),rubber=new THREE.MeshStandardMaterial({color:0x080a0d});
-box(g,2.35,2.55,7.2,0,1.65,0,white);box(g,2.38,.2,7.25,0,.48,0,black);box(g,2.4,.2,7.3,0,2.84,0,orange);
-box(g,2.05,1.02,.04,0,2.18,-3.63,glass);
-for(let s of [-1,1]){for(let i=0;i<7;i++)box(g,.035,.82,.72,s*1.19,2.12,-2.65+i*.78,glass);box(g,.04,.12,7,s*1.2,1.58,0,black);box(g,.17,.13,.5,s*1.37,2.35,-3.2,black);
-for(let z of [-2.35,2.45]){let w=new THREE.Mesh(new THREE.CylinderGeometry(.48,.48,.25,24),rubber);w.rotation.z=Math.PI/2;w.position.set(s*1.19,.55,z);g.add(w);let hub=new THREE.Mesh(new THREE.CylinderGeometry(.22,.22,.26,20),new THREE.MeshStandardMaterial({color:0xaab2b9,metalness:.8}));hub.rotation.z=Math.PI/2;hub.position.set(s*1.19,.55,z);g.add(hub)}}
-box(g,1.8,.2,.08,0,1.05,-3.68,black);box(g,.4,.22,.08,-.78,1.2,-3.69,orange);box(g,.4,.22,.08,.78,1.2,-3.69,orange);box(g,1.5,.23,.08,0,.72,3.64,black);box(g,1.6,.09,.07,0,2.9,0,black);box(g,1.1,.22,.06,0,2.77,-3.68,black);box(g,.05,.28,2.3,1.21,1.95,.1,orange);box(g,.05,.28,2.3,-1.21,1.95,.1,orange);g.position.set(0,0,3.2);return g}
-function init(){renderer=new THREE.WebGLRenderer({canvas:cv,antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.shadowMap.enabled=true;scene=new THREE.Scene();scene.background=new THREE.Color(0x9ac6df);scene.fog=new THREE.Fog(0x9ac6df,35,110);camera=new THREE.PerspectiveCamera(58,1,.1,220);camera.position.set(0,5.8,12);
+function buildBus(){
+let g=new THREE.Group();
+const M=(c,metal=0,rough=.4)=>new THREE.MeshStandardMaterial({color:c,metalness:metal,roughness:rough});
+const white=M(0xe8edf1,.18,.3),dark=M(0x111923,.25,.3),orange=M(0xff8c00,.15,.32),glass=M(0x102d40,.55,.13),rubber=M(0x090b0e,.05,.82),chrome=M(0xb9c4cc,.85,.2),red=M(0xc9232d),lamp=M(0xfff1c4,.2,.18),seat=M(0x29394b,.1,.65);
+const B=(w,h,d,x,y,z,m)=>box(g,w,h,d,x,y,z,m);
+B(2.42,2.62,7.45,0,1.72,0,white);B(2.45,.38,7.48,0,.48,0,dark);B(2.47,.17,7.5,0,.72,0,orange);B(2.46,.13,7.5,0,2.98,0,orange);B(2.38,.12,7.2,0,3.08,0,dark);
+// Front windscreen, destination panel, lights and grille
+B(2.12,1.12,.055,0,2.27,-3.77,glass);B(1.5,.25,.065,0,3.02,-3.79,dark);B(1.2,.11,.075,0,3.03,-3.835,orange);B(2.16,.12,.10,0,1.62,-3.80,dark);
+B(.66,.35,.12,-.78,1.20,-3.82,lamp);B(.66,.35,.12,.78,1.20,-3.82,lamp);B(.24,.32,.12,-1.03,1.22,-3.82,red);B(.24,.32,.12,1.03,1.22,-3.82,red);B(1.65,.18,.18,0,.83,-3.82,chrome);B(1.1,.42,.08,0,1.35,-3.84,dark);
+for(let i=-2;i<=2;i++)B(.035,.32,.025,i*.18,1.35,-3.89,chrome);
+// Rear
+B(2.08,1.02,.05,0,2.25,3.77,glass);B(2.12,.15,.10,0,1.57,3.81,dark);B(.34,.55,.12,-.91,1.28,3.82,red);B(.34,.55,.12,.91,1.28,3.82,red);B(1.8,.16,.12,0,.83,3.82,chrome);
+for(let s of [-1,1]){
+ B(.045,1.08,6.55,s*1.225,2.30,0,glass);
+ for(let i=0;i<=7;i++)B(.055,1.12,.055,s*1.255,2.30,-3.18+i*.91,dark);
+ B(.065,.12,6.9,s*1.26,1.63,0,chrome);B(.07,.17,6.95,s*1.26,1.18,0,orange);B(.055,.65,1.0,s*1.27,1.12,1.7,dark);B(.06,.06,6.9,s*1.27,2.91,0,orange);
+ B(.08,.09,.68,s*1.32,2.58,-3.23,dark);B(.18,.42,.12,s*1.39,2.55,-3.50,dark);B(.12,.32,.04,s*1.39,2.55,-3.57,glass);
+ for(let z of [-2.35,2.35]){let a=new THREE.Mesh(new THREE.TorusGeometry(.62,.075,8,28,Math.PI),dark);a.rotation.x=Math.PI/2;a.position.set(s*1.215,.58,z);g.add(a)}
+}
+for(let row=0;row<9;row++)for(let s of [-1,1]){let z=-2.65+row*.65;B(.48,.48,.42,s*.58,1.72,z,seat);B(.48,.42,.12,s*.58,2.12,z+.15,seat)}
+B(.78,.55,.52,0,1.55,-3.02,dark);let sw=new THREE.Mesh(new THREE.TorusGeometry(.22,.035,8,24),chrome);sw.position.set(-.48,1.78,-3.15);g.add(sw);
+wheels=[];
+for(let s of [-1,1])for(let z of [-2.35,2.35]){
+ let t=new THREE.Mesh(new THREE.CylinderGeometry(.53,.53,.30,36),rubber);t.rotation.z=Math.PI/2;t.position.set(s*1.25,.57,z);g.add(t);wheels.push(t);
+ let r=new THREE.Mesh(new THREE.CylinderGeometry(.34,.34,.315,32),chrome);r.rotation.z=Math.PI/2;r.position.set(s*1.25,.57,z);g.add(r);
+ let h=new THREE.Mesh(new THREE.CylinderGeometry(.19,.19,.33,24),dark);h.rotation.z=Math.PI/2;h.position.set(s*1.25,.57,z);g.add(h);
+ for(let k=0;k<8;k++){let a=k*Math.PI/4,v=new THREE.Mesh(new THREE.SphereGeometry(.035,8,8),lamp);v.position.set(s*1.43,.57+Math.cos(a)*.25,z+Math.sin(a)*.25);g.add(v)}
+}
+B(.9,.16,1.15,0,3.17,1.75,dark);B(.42,.10,.65,0,3.30,1.75,chrome);
+let an=new THREE.Mesh(new THREE.CylinderGeometry(.012,.02,.42,8),dark);an.position.set(.72,3.34,2.9);g.add(an);
+for(let s of [-1,1]){B(.025,.24,3.8,s*1.285,2.72,.25,orange);B(.03,.10,2.2,s*1.29,2.48,.45,white)}
+g.position.set(0,0,3.2);return g;
+}
+function init(){renderer=new THREE.WebGLRenderer({canvas:cv,antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.shadowMap.enabled=true;scene=new THREE.Scene();scene.background=new THREE.Color(0x9ac6df);scene.fog=new THREE.Fog(0x9ac6df,35,110);camera=new THREE.PerspectiveCamera(58,1,.1,220);camera.position.set(5.2,5.4,11.5);
 scene.add(new THREE.HemisphereLight(0xdceeff,0x40513b,2));let sun=new THREE.DirectionalLight(0xffffff,2);sun.position.set(-8,15,8);sun.castShadow=true;scene.add(sun);
 let ground=new THREE.Mesh(new THREE.PlaneGeometry(180,230),new THREE.MeshStandardMaterial({color:0x426b40}));ground.rotation.x=-Math.PI/2;ground.position.z=-55;scene.add(ground);
 road=new THREE.Group();scene.add(road);let asphalt=new THREE.Mesh(new THREE.PlaneGeometry(10,220),new THREE.MeshStandardMaterial({color:0x343a40}));asphalt.rotation.x=-Math.PI/2;asphalt.position.set(0,.02,-55);road.add(asphalt);
@@ -36,7 +63,7 @@ for(let x of [-5,5]){let l=new THREE.Mesh(new THREE.BoxGeometry(.15,.03,220),new
 for(let i=0;i<36;i++)for(let s of [-1,1]){let z=-i*6-5,x=s*(7+Math.random()*9),tr=new THREE.Mesh(new THREE.CylinderGeometry(.12,.17,1.6,7),new THREE.MeshStandardMaterial({color:0x67472b}));tr.position.set(x,.8,z);scene.add(tr);let crown=new THREE.Mesh(new THREE.SphereGeometry(1.05,8,7),new THREE.MeshStandardMaterial({color:0x34703c}));crown.position.set(x,2,z);crown.scale.y=1.2;scene.add(crown)}
 bus=buildBus();scene.add(bus);resize();loop(0)}
 function resize(){if(!renderer)return;let w=area.clientWidth,h=area.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}
-function loop(t){requestAnimationFrame(loop);let dt=Math.min((t-last)/1000||0,.05);last=t;if(started&&gear==='D'&&gas)speed=Math.min(120,speed+18*dt);else if(started&&gear==='R'&&gas)speed=Math.max(-15,speed-8*dt);else speed*=Math.pow(brake?.08:.985,dt*60);if(brake)speed*=Math.pow(.08,dt*3);if(gear==='N'&&!gas)speed*=Math.pow(.65,dt);km+=Math.max(0,speed)*dt/3600;steer*=.94;if(bus){bus.position.x=Math.max(-3,Math.min(3,bus.position.x+steer*dt*4));bus.rotation.y=-steer*.09}road.position.z=(km*32)%8;camera.position.x+=(bus.position.x*.48-camera.position.x)*.04;camera.lookAt(bus.position.x*.25,1.2,-5);renderer.render(scene,camera);$('speed').textContent=Math.round(Math.abs(speed));$('distance').textContent=km.toFixed(1);$('gearText').textContent=gear;$('status').textContent=speed>1?'INAENDA':'IMESIMAMA';$('place').textContent=km<20?'TANGA':km<75?'NJIANI':'KUELEKEA DAR';if(km>=100){started=false;speed=0;$('message').textContent='Hongera! Umefika Dar es Salaam. Bonyeza ANZA UPYA.';$('message').style.display='block'}}
+function loop(t){requestAnimationFrame(loop);let dt=Math.min((t-last)/1000||0,.05);last=t;if(started&&gear==='D'&&gas)speed=Math.min(120,speed+18*dt);else if(started&&gear==='R'&&gas)speed=Math.max(-15,speed-8*dt);else speed*=Math.pow(brake?.08:.985,dt*60);if(brake)speed*=Math.pow(.08,dt*3);if(gear==='N'&&!gas)speed*=Math.pow(.65,dt);km+=Math.max(0,speed)*dt/3600;steer*=.94;if(bus){bus.position.x=Math.max(-3,Math.min(3,bus.position.x+steer*dt*4));bus.rotation.y=-steer*.09;for(const w of wheels)w.rotation.y+=speed*dt*.11}road.position.z=(km*32)%8;camera.position.x+=(bus.position.x*.48-camera.position.x)*.04;camera.lookAt(bus.position.x*.25,1.2,-5);renderer.render(scene,camera);$('speed').textContent=Math.round(Math.abs(speed));$('distance').textContent=km.toFixed(1);$('gearText').textContent=gear;$('status').textContent=speed>1?'INAENDA':'IMESIMAMA';$('place').textContent=km<20?'TANGA':km<75?'NJIANI':'KUELEKEA DAR';if(km>=100){started=false;speed=0;$('message').textContent='Hongera! Umefika Dar es Salaam. Bonyeza ANZA UPYA.';$('message').style.display='block'}}
 function hold(id,on,off){let b=$(id);b.addEventListener('pointerdown',e=>{e.preventDefault();on()});['pointerup','pointerleave','pointercancel'].forEach(ev=>b.addEventListener(ev,off))}
 hold('gas',()=>gas=true,()=>gas=false);hold('brake',()=>brake=true,()=>brake=false);hold('left',()=>steer=-1,()=>steer=0);hold('right',()=>steer=1,()=>steer=0);
 $('gear').onchange=e=>gear=e.target.value;$('start').onclick=()=>{started=true;if(gear==='N'){gear='D';$('gear').value='D'}$('message').style.display='none'};
