@@ -24,7 +24,6 @@ public class MainActivity extends Activity {
             WindowManager.LayoutParams.FLAG_FULLSCREEN
         );
 
-        getWindow().setHardwareAccelerated(true);
 
         webView = new WebView(this);
         webView.setLayerType(WebView.LAYER_TYPE_HARDWARE, null);
