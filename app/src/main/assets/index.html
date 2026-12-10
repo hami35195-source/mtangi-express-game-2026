@@ -1,0 +1,46 @@
+
+<!DOCTYPE html>
+<html lang="sw">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MTANGI EXPRESS</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+body{margin:0;background:#101923;color:white;font-family:Arial;text-align:center}
+h1{color:orange}
+#map{height:45vh}
+button{padding:17px;margin:8px;border:0;border-radius:12px;background:orange;font-weight:bold}
+</style>
+</head>
+<body>
+<h1>🚌 MTANGI EXPRESS</h1>
+<h3>TANGA → DAR ES SALAAM</h3>
+<div id="map"></div>
+<h2>Kasi: <span id="speed">0</span> km/h</h2>
+<button onclick="go()">ONGEZA KASI</button>
+<button onclick="stop()">BREKI</button>
+<h3 id="status">Karibu dereva!</h3>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+const map=L.map('map').setView([-5.8,38.7],8);
+L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{attribution:'Esri'}).addTo(map);
+const route=[[-5.0689,39.0982],[-5.33,39.095],[-5.62,38.94],[-5.9,38.83],[-6.18,38.67],[-6.45,38.45],[-6.7,38.21],[-6.9,38],[-6.792,39.208]];
+L.polyline(route,{color:'orange',weight:5}).addTo(map);
+let i=0,s=0;
+let bus=L.marker(route[0]).addTo(map).bindPopup('MTANGI EXPRESS');
+function go(){
+s=Math.min(110,s+10);
+document.getElementById('speed').textContent=s;
+document.getElementById('status').textContent='Safari inaendelea!';
+i=Math.min(i+1,route.length-1);
+bus.setLatLng(route[i]);map.panTo(route[i]);
+if(i===route.length-1)document.getElementById('status').textContent='Umefika Dar es Salaam!';
+}
+function stop(){
+s=0;document.getElementById('speed').textContent=0;
+document.getElementById('status').textContent='Basi limesimama.';
+}
+</script>
+</body>
+</html>
