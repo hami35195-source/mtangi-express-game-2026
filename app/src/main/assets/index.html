@@ -3,44 +3,179 @@
 <html lang="sw">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>MTANGI EXPRESS</title>
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <style>
-body{margin:0;background:#101923;color:white;font-family:Arial;text-align:center}
-h1{color:orange}
-#map{height:45vh}
-button{padding:17px;margin:8px;border:0;border-radius:12px;background:orange;font-weight:bold}
+*{box-sizing:border-box}
+body{margin:0;background:#101827;color:white;font-family:Arial;text-align:center;overflow:hidden;touch-action:none}
+header{height:90px;padding:8px;background:#101827}
+h1{color:orange;margin:5px;font-size:27px}
+#game{width:100%;height:calc(100dvh - 230px);display:block;background:#70b5df}
+.info{display:flex;justify-content:space-around;padding:8px;font-size:18px;background:#101827}
+.controls{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;padding:8px;background:#101827}
+button{border:0;border-radius:13px;background:#ff9d00;color:#111;font-size:18px;font-weight:bold;padding:17px 5px;touch-action:none}
+button:active{background:#ffe080}
+#message{font-size:14px;padding:4px}
 </style>
 </head>
 <body>
+<header>
 <h1>🚌 MTANGI EXPRESS</h1>
-<h3>TANGA → DAR ES SALAAM</h3>
-<div id="map"></div>
-<h2>Kasi: <span id="speed">0</span> km/h</h2>
-<button onclick="go()">ONGEZA KASI</button>
-<button onclick="stop()">BREKI</button>
-<h3 id="status">Karibu dereva!</h3>
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+TANGA → DAR ES SALAAM 🇹🇿
+</header>
+
+<canvas id="game"></canvas>
+
+<div class="info">
+<div>KASI<br><b><span id="speed">0</span> km/h</b></div>
+<div>MAFUTA<br><b><span id="fuel">100</span>%</b></div>
+<div>SAFARI<br><b><span id="distance">0</span> km</b></div>
+</div>
+
+<div class="controls">
+<button id="left">⬅ KUSHOTO</button>
+<button id="gas">ONGEZA KASI</button>
+<button id="right">KULIA ➡</button>
+<button id="horn">📢 HONI</button>
+<button id="brake">BREKI</button>
+<button id="restart">ANZA UPYA</button>
+</div>
+<div id="message">Karibu dereva! Anza safari yako.</div>
+
 <script>
-const map=L.map('map').setView([-5.8,38.7],8);
-L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{attribution:'Esri'}).addTo(map);
-const route=[[-5.0689,39.0982],[-5.33,39.095],[-5.62,38.94],[-5.9,38.83],[-6.18,38.67],[-6.45,38.45],[-6.7,38.21],[-6.9,38],[-6.792,39.208]];
-L.polyline(route,{color:'orange',weight:5}).addTo(map);
-let i=0,s=0;
-let bus=L.marker(route[0]).addTo(map).bindPopup('MTANGI EXPRESS');
-function go(){
-s=Math.min(110,s+10);
-document.getElementById('speed').textContent=s;
-document.getElementById('status').textContent='Safari inaendelea!';
-i=Math.min(i+1,route.length-1);
-bus.setLatLng(route[i]);map.panTo(route[i]);
-if(i===route.length-1)document.getElementById('status').textContent='Umefika Dar es Salaam!';
+const c=document.getElementById("game");
+const ctx=c.getContext("2d");
+let W,H;
+function resize(){
+ W=c.width=innerWidth*devicePixelRatio;
+ H=c.height=(innerHeight-230)*devicePixelRatio;
+ c.style.width="100%";
+ c.style.height="calc(100dvh - 230px)";
 }
-function stop(){
-s=0;document.getElementById('speed').textContent=0;
-document.getElementById('status').textContent='Basi limesimama.';
+resize();addEventListener("resize",resize);
+
+let speed=0,fuel=100,distance=0;
+let steer=0,road=0,traffic=[];
+let gas=false,brake=false,left=false,right=false;
+let last=0;
+
+function polygon(points,color){
+ ctx.fillStyle=color;ctx.beginPath();
+ points.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));
+ ctx.closePath();ctx.fill();
 }
+function roadX(y){
+ return W/2+(W*.40)*(y/H-.5)*steer;
+}
+function drawBus(){
+ let x=W/2+steer*W*.25;
+ let y=H*.72;
+ ctx.save();ctx.translate(x,y);
+ // shadow
+ ctx.fillStyle="#18202a";
+ ctx.beginPath();ctx.ellipse(0,5, W*.14,18,0,0,Math.PI*2);ctx.fill();
+ // wheels
+ ctx.fillStyle="#080b10";
+ ctx.fillRect(-W*.115,-5,W*.035,48);
+ ctx.fillRect(W*.08,-5,W*.035,48);
+ // body
+ polygon([[-W*.10,0],[-W*.09,-H*.25],[W*.09,-H*.25],[W*.10,0]],"#e7e7e7");
+ // rear window
+ polygon([[-W*.075,-H*.23],[W*.075,-H*.23],[W*.07,-H*.14],[-W*.07,-H*.14]],"#152f4b");
+ // body color
+ polygon([[-W*.10,-H*.13],[W*.10,-H*.13],[W*.10,0],[-W*.10,0]],"#ed9a00");
+ // rear lights
+ ctx.fillStyle="red";
+ ctx.fillRect(-W*.085,-H*.10,W*.018,22);
+ ctx.fillRect(W*.067,-H*.10,W*.018,22);
+ // name
+ ctx.fillStyle="#111";
+ ctx.font="bold "+Math.max(10,W*.025)+"px Arial";
+ ctx.textAlign="center";
+ ctx.fillText("MTANGI",0,-H*.055);
+ ctx.restore();
+}
+function draw(){
+ ctx.clearRect(0,0,W,H);
+ // sky
+ let sky=ctx.createLinearGradient(0,0,0,H*.5);
+ sky.addColorStop(0,"#58a9d6");sky.addColorStop(1,"#c8e4d9");
+ ctx.fillStyle=sky;ctx.fillRect(0,0,W,H*.5);
+ // hills
+ polygon([[0,H*.4],[W*.15,H*.22],[W*.3,H*.4],[W*.55,H*.2],[W*.8,H*.4],[W,H*.25],[W,H*.55],[0,H*.55]],"#527d43");
+ // ground
+ ctx.fillStyle="#34833c";ctx.fillRect(0,H*.4,W,H*.6);
+ // road
+ let top=H*.34,bottom=H*1.08;
+ let center=W/2+steer*W*.25;
+ polygon([[center-W*.10,top],[center+W*.10,top],[center+W*.48,bottom],[center-W*.48,bottom]],"#45484d");
+ // road sides
+ polygon([[center-W*.115,top],[center-W*.10,top],[center-W*.48,bottom],[center-W*.52,bottom]],"#eee");
+ polygon([[center+W*.10,top],[center+W*.115,top],[center+W*.52,bottom],[center+W*.48,bottom]],"#eee");
+ // lane markings
+ for(let i=0;i<12;i++){
+  let z=((i/12+road)%1);
+  let y=top+z*z*(H-top);
+  let width=2+z*W*.012;
+  ctx.fillStyle="#fff";
+  ctx.fillRect(center-width/2,y,width,Math.max(2,z*H*.04));
+ }
+ // roadside trees
+ for(let side of [-1,1]){
+  for(let i=0;i<8;i++){
+   let z=((i/8+road*.7)%1);
+   let y=top+z*z*(H-top);
+   let x=center+side*(W*.13+z*W*.48);
+   ctx.fillStyle="#64452b";
+   ctx.fillRect(x-3*z,y-20*z,6*z,25*z);
+   ctx.fillStyle="#17602b";
+   ctx.beginPath();ctx.arc(x,y-23*z,15*z+2,0,Math.PI*2);ctx.fill();
+  }
+ }
+ // other cars
+ traffic.forEach(t=>{
+  let y=top+t.z*t.z*(H-top);
+  let x=center+t.lane*W*.18*t.z;
+  ctx.fillStyle="#c52e24";
+  ctx.fillRect(x-W*.025*t.z,y-W*.045*t.z,W*.05*t.z+2,W*.045*t.z+2);
+ });
+ drawBus();
+}
+function update(dt){
+ if(gas&&fuel>0){speed=Math.min(120,speed+35*dt);fuel=Math.max(0,fuel-.18*dt)}
+ else speed=Math.max(0,speed-9*dt);
+ if(brake)speed=Math.max(0,speed-75*dt);
+ if(left)steer=Math.max(-1,steer-1.5*dt);
+ if(right)steer=Math.min(1,steer+1.5*dt);
+ if(!left&&!right)steer*=.97;
+ road=(road+speed*dt*.0015)%1;
+ distance+=speed*dt/3600;
+ document.getElementById("speed").textContent=Math.round(speed);
+ document.getElementById("fuel").textContent=Math.round(fuel);
+ document.getElementById("distance").textContent=distance.toFixed(1);
+}
+function loop(t){
+ let dt=Math.min((t-last)/1000,.05)||0;last=t;
+ update(dt);draw();requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+
+function hold(id,fn){
+ let el=document.getElementById(id);
+ el.addEventListener("pointerdown",e=>{e.preventDefault();fn(true)});
+ ["pointerup","pointerleave","pointercancel"].forEach(ev=>el.addEventListener(ev,()=>fn(false)));
+}
+hold("gas",v=>gas=v);
+hold("brake",v=>brake=v);
+hold("left",v=>left=v);
+hold("right",v=>right=v);
+document.getElementById("horn").onclick=()=>{
+ document.getElementById("message").textContent="📢 POOOO! MTANGI EXPRESS!";
+};
+document.getElementById("restart").onclick=()=>{
+ speed=0;fuel=100;distance=0;steer=0;road=0;
+ document.getElementById("message").textContent="Safari mpya imeanza!";
+};
 </script>
 </body>
 </html>
