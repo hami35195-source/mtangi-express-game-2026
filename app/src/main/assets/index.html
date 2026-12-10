@@ -1,181 +1,47 @@
-
-<!DOCTYPE html>
-<html lang="sw">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>MTANGI EXPRESS</title>
+<!doctype html>
+<html lang="sw"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>MTANGI EXPRESS Scania Simulator</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <style>
-*{box-sizing:border-box}
-body{margin:0;background:#101827;color:white;font-family:Arial;text-align:center;overflow:hidden;touch-action:none}
-header{height:90px;padding:8px;background:#101827}
-h1{color:orange;margin:5px;font-size:27px}
-#game{width:100%;height:calc(100dvh - 230px);display:block;background:#70b5df}
-.info{display:flex;justify-content:space-around;padding:8px;font-size:18px;background:#101827}
-.controls{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;padding:8px;background:#101827}
-button{border:0;border-radius:13px;background:#ff9d00;color:#111;font-size:18px;font-weight:bold;padding:17px 5px;touch-action:none}
-button:active{background:#ffe080}
-#message{font-size:14px;padding:4px}
-</style>
-</head>
-<body>
-<header>
-<h1>🚌 MTANGI EXPRESS</h1>
-TANGA → DAR ES SALAAM 🇹🇿
-</header>
-
-<canvas id="game"></canvas>
-
-<div class="info">
-<div>KASI<br><b><span id="speed">0</span> km/h</b></div>
-<div>MAFUTA<br><b><span id="fuel">100</span>%</b></div>
-<div>SAFARI<br><b><span id="distance">0</span> km</b></div>
-</div>
-
-<div class="controls">
-<button id="left">⬅ KUSHOTO</button>
-<button id="gas">ONGEZA KASI</button>
-<button id="right">KULIA ➡</button>
-<button id="horn">📢 HONI</button>
-<button id="brake">BREKI</button>
-<button id="restart">ANZA UPYA</button>
-</div>
-<div id="message">Karibu dereva! Anza safari yako.</div>
-
+*{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;background:#101827;color:white;font-family:Arial;touch-action:manipulation}#app{height:100dvh;display:flex;flex-direction:column}
+header{background:#101827;padding:9px 13px;display:flex;justify-content:space-between;align-items:center;min-height:60px}.brand{font-size:21px;font-weight:900;color:#ff9d00}.route{font-size:11px;color:#dce5ef;margin-top:3px}
+#scene{position:relative;flex:1;min-height:200px;background:#9bc7df}#game{width:100%;height:100%;display:block}
+#hud{position:absolute;top:9px;left:9px;right:9px;display:flex;justify-content:space-between;pointer-events:none}.pill{background:#091321df;padding:8px 10px;border-radius:9px;font-weight:bold;font-size:13px}
+#map{position:absolute;right:9px;top:53px;width:120px;height:105px;border:2px solid white;border-radius:8px;z-index:3}#maplabel{position:absolute;right:9px;top:162px;background:#091321df;padding:4px 6px;border-radius:5px;font-size:10px;z-index:4}
+#message{position:absolute;top:48%;left:50%;transform:translate(-50%,-50%);background:#091321df;padding:10px 13px;border-radius:9px;text-align:center;font-size:13px;width:82%;pointer-events:none}
+#panel{background:#101827;padding:9px 10px calc(9px + env(safe-area-inset-bottom))}.stats{display:flex;justify-content:space-around;text-align:center;font-weight:bold;margin-bottom:8px}.stats small{display:block;color:#9eb0c3;font-size:10px;font-weight:normal;margin-bottom:3px}
+.controls{display:grid;grid-template-columns:1fr 1fr 1fr;gap:7px}button,select{border:0;border-radius:10px;background:#ff9d00;color:#111;font-size:13px;font-weight:900;padding:12px 5px;min-height:48px}.steer,.pedals{display:flex;gap:5px}.steer button{flex:1;background:#2b3c52;color:white;font-size:21px}.pedals button{flex:1;min-width:0}#brake{background:#d8483a;color:white}#gear{background:#edf1f5;color:#111;width:100%}.subrow{display:flex;gap:7px;margin-top:7px}.subrow button{flex:1;background:#293c53;color:white;min-height:37px;padding:7px;font-size:11px}.note{text-align:center;font-size:10px;color:#9aabba;margin-top:6px}
+</style></head><body><div id="app">
+<header><div><div class="brand">🚌 MTANGI EXPRESS</div><div class="route">TANGA → DAR ES SALAAM • SCANIA COACH</div></div><b>SIMULATOR</b></header>
+<div id="scene"><canvas id="game"></canvas><div id="hud"><div class="pill">KASI: <span id="speed">0</span> km/h</div><div class="pill">SAFARI: <span id="distance">0.0</span> km</div></div><div id="map"></div><div id="maplabel">SATELLITE MAP</div><div id="message">Gusa ONDOA ili kuanza safari ya Tanga kwenda Dar es Salaam.</div></div>
+<div id="panel"><div class="stats"><div><small>GEAR</small><span id="gearText">N</span></div><div><small>HALI</small><span id="status">IMESIMAMA</span></div><div><small>MAHALI</small><span id="place">TANGA</span></div></div>
+<div class="controls"><div class="steer"><button id="left">◀</button><button id="right">▶</button></div><select id="gear"><option value="N">N — Neutral</option><option value="D">D — Drive</option><option value="R">R — Reverse</option></select><div class="pedals"><button id="gas">GESI ▲</button><button id="brake">BREKI</button></div></div>
+<div class="subrow"><button id="start">ONDOA / ANZA</button><button id="horn">HONI 🔊</button><button id="reset">ANZA UPYA</button></div><div class="note">Intaneti inahitajika kwa ramani ya satellite na 3D.</div></div></div>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r152/three.min.js"></script>
 <script>
-const c=document.getElementById("game");
-const ctx=c.getContext("2d");
-let W,H;
-function resize(){
- W=c.width=innerWidth*devicePixelRatio;
- H=c.height=(innerHeight-230)*devicePixelRatio;
- c.style.width="100%";
- c.style.height="calc(100dvh - 230px)";
-}
-resize();addEventListener("resize",resize);
-
-let speed=0,fuel=100,distance=0;
-let steer=0,road=0,traffic=[];
-let gas=false,brake=false,left=false,right=false;
-let last=0;
-
-function polygon(points,color){
- ctx.fillStyle=color;ctx.beginPath();
- points.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));
- ctx.closePath();ctx.fill();
-}
-function roadX(y){
- return W/2+(W*.40)*(y/H-.5)*steer;
-}
-function drawBus(){
- let x=W/2+steer*W*.25;
- let y=H*.72;
- ctx.save();ctx.translate(x,y);
- // shadow
- ctx.fillStyle="#18202a";
- ctx.beginPath();ctx.ellipse(0,5, W*.14,18,0,0,Math.PI*2);ctx.fill();
- // wheels
- ctx.fillStyle="#080b10";
- ctx.fillRect(-W*.115,-5,W*.035,48);
- ctx.fillRect(W*.08,-5,W*.035,48);
- // body
- polygon([[-W*.10,0],[-W*.09,-H*.25],[W*.09,-H*.25],[W*.10,0]],"#e7e7e7");
- // rear window
- polygon([[-W*.075,-H*.23],[W*.075,-H*.23],[W*.07,-H*.14],[-W*.07,-H*.14]],"#152f4b");
- // body color
- polygon([[-W*.10,-H*.13],[W*.10,-H*.13],[W*.10,0],[-W*.10,0]],"#ed9a00");
- // rear lights
- ctx.fillStyle="red";
- ctx.fillRect(-W*.085,-H*.10,W*.018,22);
- ctx.fillRect(W*.067,-H*.10,W*.018,22);
- // name
- ctx.fillStyle="#111";
- ctx.font="bold "+Math.max(10,W*.025)+"px Arial";
- ctx.textAlign="center";
- ctx.fillText("MTANGI",0,-H*.055);
- ctx.restore();
-}
-function draw(){
- ctx.clearRect(0,0,W,H);
- // sky
- let sky=ctx.createLinearGradient(0,0,0,H*.5);
- sky.addColorStop(0,"#58a9d6");sky.addColorStop(1,"#c8e4d9");
- ctx.fillStyle=sky;ctx.fillRect(0,0,W,H*.5);
- // hills
- polygon([[0,H*.4],[W*.15,H*.22],[W*.3,H*.4],[W*.55,H*.2],[W*.8,H*.4],[W,H*.25],[W,H*.55],[0,H*.55]],"#527d43");
- // ground
- ctx.fillStyle="#34833c";ctx.fillRect(0,H*.4,W,H*.6);
- // road
- let top=H*.34,bottom=H*1.08;
- let center=W/2+steer*W*.25;
- polygon([[center-W*.10,top],[center+W*.10,top],[center+W*.48,bottom],[center-W*.48,bottom]],"#45484d");
- // road sides
- polygon([[center-W*.115,top],[center-W*.10,top],[center-W*.48,bottom],[center-W*.52,bottom]],"#eee");
- polygon([[center+W*.10,top],[center+W*.115,top],[center+W*.52,bottom],[center+W*.48,bottom]],"#eee");
- // lane markings
- for(let i=0;i<12;i++){
-  let z=((i/12+road)%1);
-  let y=top+z*z*(H-top);
-  let width=2+z*W*.012;
-  ctx.fillStyle="#fff";
-  ctx.fillRect(center-width/2,y,width,Math.max(2,z*H*.04));
- }
- // roadside trees
- for(let side of [-1,1]){
-  for(let i=0;i<8;i++){
-   let z=((i/8+road*.7)%1);
-   let y=top+z*z*(H-top);
-   let x=center+side*(W*.13+z*W*.48);
-   ctx.fillStyle="#64452b";
-   ctx.fillRect(x-3*z,y-20*z,6*z,25*z);
-   ctx.fillStyle="#17602b";
-   ctx.beginPath();ctx.arc(x,y-23*z,15*z+2,0,Math.PI*2);ctx.fill();
-  }
- }
- // other cars
- traffic.forEach(t=>{
-  let y=top+t.z*t.z*(H-top);
-  let x=center+t.lane*W*.18*t.z;
-  ctx.fillStyle="#c52e24";
-  ctx.fillRect(x-W*.025*t.z,y-W*.045*t.z,W*.05*t.z+2,W*.045*t.z+2);
- });
- drawBus();
-}
-function update(dt){
- if(gas&&fuel>0){speed=Math.min(120,speed+35*dt);fuel=Math.max(0,fuel-.18*dt)}
- else speed=Math.max(0,speed-9*dt);
- if(brake)speed=Math.max(0,speed-75*dt);
- if(left)steer=Math.max(-1,steer-1.5*dt);
- if(right)steer=Math.min(1,steer+1.5*dt);
- if(!left&&!right)steer*=.97;
- road=(road+speed*dt*.0015)%1;
- distance+=speed*dt/3600;
- document.getElementById("speed").textContent=Math.round(speed);
- document.getElementById("fuel").textContent=Math.round(fuel);
- document.getElementById("distance").textContent=distance.toFixed(1);
-}
-function loop(t){
- let dt=Math.min((t-last)/1000,.05)||0;last=t;
- update(dt);draw();requestAnimationFrame(loop);
-}
-requestAnimationFrame(loop);
-
-function hold(id,fn){
- let el=document.getElementById(id);
- el.addEventListener("pointerdown",e=>{e.preventDefault();fn(true)});
- ["pointerup","pointerleave","pointercancel"].forEach(ev=>el.addEventListener(ev,()=>fn(false)));
-}
-hold("gas",v=>gas=v);
-hold("brake",v=>brake=v);
-hold("left",v=>left=v);
-hold("right",v=>right=v);
-document.getElementById("horn").onclick=()=>{
- document.getElementById("message").textContent="📢 POOOO! MTANGI EXPRESS!";
-};
-document.getElementById("restart").onclick=()=>{
- speed=0;fuel=100;distance=0;steer=0;road=0;
- document.getElementById("message").textContent="Safari mpya imeanza!";
-};
-</script>
-</body>
-</html>
+(()=>{const $=id=>document.getElementById(id),cv=$('game'),area=$('scene');let renderer,scene,camera,bus,road,speed=0,km=0,steer=0,gas=false,brake=false,started=false,gear='N',last=0;
+function box(g,w,h,d,x,y,z,mat){let o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);o.position.set(x,y,z);o.castShadow=true;g.add(o);return o}
+function buildBus(){let g=new THREE.Group(),white=new THREE.MeshStandardMaterial({color:0xe9edf0,roughness:.4}),black=new THREE.MeshStandardMaterial({color:0x10151d,metalness:.2}),orange=new THREE.MeshStandardMaterial({color:0xff8c00}),glass=new THREE.MeshStandardMaterial({color:0x17394e,metalness:.35,roughness:.15}),rubber=new THREE.MeshStandardMaterial({color:0x080a0d});
+box(g,2.35,2.55,7.2,0,1.65,0,white);box(g,2.38,.2,7.25,0,.48,0,black);box(g,2.4,.2,7.3,0,2.84,0,orange);
+box(g,2.05,1.02,.04,0,2.18,-3.63,glass);
+for(let s of [-1,1]){for(let i=0;i<7;i++)box(g,.035,.82,.72,s*1.19,2.12,-2.65+i*.78,glass);box(g,.04,.12,7,s*1.2,1.58,0,black);box(g,.17,.13,.5,s*1.37,2.35,-3.2,black);
+for(let z of [-2.35,2.45]){let w=new THREE.Mesh(new THREE.CylinderGeometry(.48,.48,.25,24),rubber);w.rotation.z=Math.PI/2;w.position.set(s*1.19,.55,z);g.add(w);let hub=new THREE.Mesh(new THREE.CylinderGeometry(.22,.22,.26,20),new THREE.MeshStandardMaterial({color:0xaab2b9,metalness:.8}));hub.rotation.z=Math.PI/2;hub.position.set(s*1.19,.55,z);g.add(hub)}}
+box(g,1.8,.2,.08,0,1.05,-3.68,black);box(g,.4,.22,.08,-.78,1.2,-3.69,orange);box(g,.4,.22,.08,.78,1.2,-3.69,orange);box(g,1.5,.23,.08,0,.72,3.64,black);box(g,1.6,.09,.07,0,2.9,0,black);box(g,1.1,.22,.06,0,2.77,-3.68,black);box(g,.05,.28,2.3,1.21,1.95,.1,orange);box(g,.05,.28,2.3,-1.21,1.95,.1,orange);g.position.set(0,0,3.2);return g}
+function init(){renderer=new THREE.WebGLRenderer({canvas:cv,antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.shadowMap.enabled=true;scene=new THREE.Scene();scene.background=new THREE.Color(0x9ac6df);scene.fog=new THREE.Fog(0x9ac6df,35,110);camera=new THREE.PerspectiveCamera(58,1,.1,220);camera.position.set(0,5.8,12);
+scene.add(new THREE.HemisphereLight(0xdceeff,0x40513b,2));let sun=new THREE.DirectionalLight(0xffffff,2);sun.position.set(-8,15,8);sun.castShadow=true;scene.add(sun);
+let ground=new THREE.Mesh(new THREE.PlaneGeometry(180,230),new THREE.MeshStandardMaterial({color:0x426b40}));ground.rotation.x=-Math.PI/2;ground.position.z=-55;scene.add(ground);
+road=new THREE.Group();scene.add(road);let asphalt=new THREE.Mesh(new THREE.PlaneGeometry(10,220),new THREE.MeshStandardMaterial({color:0x343a40}));asphalt.rotation.x=-Math.PI/2;asphalt.position.set(0,.02,-55);road.add(asphalt);
+for(let x of [-5,5]){let l=new THREE.Mesh(new THREE.BoxGeometry(.15,.03,220),new THREE.MeshBasicMaterial({color:0xf4e9c8}));l.position.set(x,.04,-55);road.add(l)}for(let z=-105;z<5;z+=8){let d=new THREE.Mesh(new THREE.BoxGeometry(.16,.03,3.5),new THREE.MeshBasicMaterial({color:0xffffff}));d.position.set(0,.05,z);road.add(d)}
+for(let i=0;i<36;i++)for(let s of [-1,1]){let z=-i*6-5,x=s*(7+Math.random()*9),tr=new THREE.Mesh(new THREE.CylinderGeometry(.12,.17,1.6,7),new THREE.MeshStandardMaterial({color:0x67472b}));tr.position.set(x,.8,z);scene.add(tr);let crown=new THREE.Mesh(new THREE.SphereGeometry(1.05,8,7),new THREE.MeshStandardMaterial({color:0x34703c}));crown.position.set(x,2,z);crown.scale.y=1.2;scene.add(crown)}
+bus=buildBus();scene.add(bus);resize();loop(0)}
+function resize(){if(!renderer)return;let w=area.clientWidth,h=area.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}
+function loop(t){requestAnimationFrame(loop);let dt=Math.min((t-last)/1000||0,.05);last=t;if(started&&gear==='D'&&gas)speed=Math.min(120,speed+18*dt);else if(started&&gear==='R'&&gas)speed=Math.max(-15,speed-8*dt);else speed*=Math.pow(brake?.08:.985,dt*60);if(brake)speed*=Math.pow(.08,dt*3);if(gear==='N'&&!gas)speed*=Math.pow(.65,dt);km+=Math.max(0,speed)*dt/3600;steer*=.94;if(bus){bus.position.x=Math.max(-3,Math.min(3,bus.position.x+steer*dt*4));bus.rotation.y=-steer*.09}road.position.z=(km*32)%8;camera.position.x+=(bus.position.x*.48-camera.position.x)*.04;camera.lookAt(bus.position.x*.25,1.2,-5);renderer.render(scene,camera);$('speed').textContent=Math.round(Math.abs(speed));$('distance').textContent=km.toFixed(1);$('gearText').textContent=gear;$('status').textContent=speed>1?'INAENDA':'IMESIMAMA';$('place').textContent=km<20?'TANGA':km<75?'NJIANI':'KUELEKEA DAR';if(km>=100){started=false;speed=0;$('message').textContent='Hongera! Umefika Dar es Salaam. Bonyeza ANZA UPYA.';$('message').style.display='block'}}
+function hold(id,on,off){let b=$(id);b.addEventListener('pointerdown',e=>{e.preventDefault();on()});['pointerup','pointerleave','pointercancel'].forEach(ev=>b.addEventListener(ev,off))}
+hold('gas',()=>gas=true,()=>gas=false);hold('brake',()=>brake=true,()=>brake=false);hold('left',()=>steer=-1,()=>steer=0);hold('right',()=>steer=1,()=>steer=0);
+$('gear').onchange=e=>gear=e.target.value;$('start').onclick=()=>{started=true;if(gear==='N'){gear='D';$('gear').value='D'}$('message').style.display='none'};
+$('reset').onclick=()=>{speed=km=steer=0;started=false;gear='N';$('gear').value='N';bus.position.x=0;$('message').textContent='Safari mpya! Chagua D kisha gusa GESI.';$('message').style.display='block'};
+$('horn').onclick=()=>{try{let c=new(window.AudioContext||window.webkitAudioContext)(),o=c.createOscillator(),v=c.createGain();o.connect(v);v.connect(c.destination);o.frequency.value=390;v.gain.value=.12;o.start();o.stop(c.currentTime+.35)}catch(e){}};
+window.addEventListener('resize',resize);if(window.L){let map=L.map('map',{zoomControl:false,attributionControl:false,scrollWheelZoom:false,dragging:false}).setView([-6.4,38.6],6);L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:18}).addTo(map);let r=[[-5.09,39.1],[-5.3,38.8],[-5.6,38.5],[-6.15,38.4],[-6.8,38.3],[-7.09,39.2],[-6.8,39.28]];L.polyline(r,{color:'#ff9700',weight:4}).addTo(map);L.marker(r[0]).addTo(map);L.marker(r[r.length-1]).addTo(map)}init();
+})();
+</script></body></html>
