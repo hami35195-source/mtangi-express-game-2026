@@ -1,74 +1,84 @@
 <!doctype html>
-<html lang="sw"><head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>MTANGI EXPRESS Scania Simulator</title>
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<html lang="sw">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>MTANGI EXPRESS – Scania Coach Simulator</title>
 <style>
-*{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;background:#101827;color:white;font-family:Arial;touch-action:manipulation}#app{height:100dvh;display:flex;flex-direction:column}
-header{background:#101827;padding:9px 13px;display:flex;justify-content:space-between;align-items:center;min-height:60px}.brand{font-size:21px;font-weight:900;color:#ff9d00}.route{font-size:11px;color:#dce5ef;margin-top:3px}
-#scene{position:relative;flex:1;min-height:200px;background:#9bc7df}#game{width:100%;height:100%;display:block}
-#hud{position:absolute;top:9px;left:9px;right:9px;display:flex;justify-content:space-between;pointer-events:none}.pill{background:#091321df;padding:8px 10px;border-radius:9px;font-weight:bold;font-size:13px}
-#map{position:absolute;right:9px;top:53px;width:120px;height:105px;border:2px solid white;border-radius:8px;z-index:3}#maplabel{position:absolute;right:9px;top:162px;background:#091321df;padding:4px 6px;border-radius:5px;font-size:10px;z-index:4}
-#message{position:absolute;top:48%;left:50%;transform:translate(-50%,-50%);background:#091321df;padding:10px 13px;border-radius:9px;text-align:center;font-size:13px;width:82%;pointer-events:none}
-#panel{background:#101827;padding:9px 10px calc(9px + env(safe-area-inset-bottom))}.stats{display:flex;justify-content:space-around;text-align:center;font-weight:bold;margin-bottom:8px}.stats small{display:block;color:#9eb0c3;font-size:10px;font-weight:normal;margin-bottom:3px}
-.controls{display:grid;grid-template-columns:1fr 1fr 1fr;gap:7px}button,select{border:0;border-radius:10px;background:#ff9d00;color:#111;font-size:13px;font-weight:900;padding:12px 5px;min-height:48px}.steer,.pedals{display:flex;gap:5px}.steer button{flex:1;background:#2b3c52;color:white;font-size:21px}.pedals button{flex:1;min-width:0}#brake{background:#d8483a;color:white}#gear{background:#edf1f5;color:#111;width:100%}.subrow{display:flex;gap:7px;margin-top:7px}.subrow button{flex:1;background:#293c53;color:white;min-height:37px;padding:7px;font-size:11px}.note{text-align:center;font-size:10px;color:#9aabba;margin-top:6px}
-</style></head><body><div id="app">
-<header><div><div class="brand">🚌 MTANGI EXPRESS</div><div class="route">TANGA → DAR ES SALAAM • SCANIA COACH</div></div><b>SIMULATOR</b></header>
-<div id="scene"><canvas id="game"></canvas><div id="hud"><div class="pill">KASI: <span id="speed">0</span> km/h</div><div class="pill">SAFARI: <span id="distance">0.0</span> km</div></div><div id="map"></div><div id="maplabel">SATELLITE MAP</div><div id="message">Gusa ONDOA ili kuanza safari ya Tanga kwenda Dar es Salaam.</div></div>
-<div id="panel"><div class="stats"><div><small>GEAR</small><span id="gearText">N</span></div><div><small>HALI</small><span id="status">IMESIMAMA</span></div><div><small>MAHALI</small><span id="place">TANGA</span></div></div>
-<div class="controls"><div class="steer"><button id="left">◀</button><button id="right">▶</button></div><select id="gear"><option value="N">N — Neutral</option><option value="D">D — Drive</option><option value="R">R — Reverse</option></select><div class="pedals"><button id="gas">GESI ▲</button><button id="brake">BREKI</button></div></div>
-<div class="subrow"><button id="start">ONDOA / ANZA</button><button id="horn">HONI 🔊</button><button id="reset">ANZA UPYA</button></div><div class="note">Intaneti inahitajika kwa ramani ya satellite na 3D.</div></div></div>
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r152/three.min.js"></script>
+:root{--navy:#101827;--gold:#ff9d00;--red:#d94438}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:var(--navy);color:#fff;font-family:Arial,sans-serif;touch-action:manipulation}
+#app{height:100dvh;display:flex;flex-direction:column}
+header{min-height:62px;padding:8px 12px;background:var(--navy);display:flex;align-items:center;justify-content:space-between;gap:8px}
+.brand{font-size:clamp(17px,4.5vw,25px);font-weight:900;color:var(--gold)}.route{font-size:11px;color:#dce5ef;margin-top:3px}.sim{font-weight:900;font-size:clamp(13px,3.5vw,19px)}
+#scene{position:relative;flex:1;min-height:150px;background:#9bc9df;overflow:hidden}canvas{width:100%;height:100%;display:block}
+.hud{position:absolute;top:10px;left:10px;right:10px;display:flex;justify-content:space-between;gap:8px;pointer-events:none}
+.hud span{background:#14283b;padding:10px 12px;border-radius:12px;font-weight:800;font-size:14px}
+#message{position:absolute;left:50%;top:48%;transform:translate(-50%,-50%);background:#14283bef;padding:12px 16px;border-radius:12px;text-align:center;width:min(84%,440px);font-size:14px;line-height:1.4;pointer-events:none}
+#panel{background:var(--navy);padding:8px 10px calc(8px + env(safe-area-inset-bottom))}
+.stats{display:grid;grid-template-columns:1fr 1.5fr 1fr;text-align:center;gap:4px;margin-bottom:8px}.stats small{display:block;color:#aeb9c7;font-size:10px;margin-bottom:3px}.stats strong{font-size:clamp(14px,4vw,19px)}
+.controls{display:grid;grid-template-columns:.8fr .8fr 1.7fr .9fr .9fr;gap:6px}
+button,select{border:0;border-radius:12px;font-weight:800;font-size:clamp(12px,3.2vw,16px);min-height:52px;padding:8px 4px}
+button{background:#2b4057;color:#fff;touch-action:none}button:active,button.active{filter:brightness(1.25);transform:scale(.98)}select{background:#f2f4f8;color:#111;min-width:0}
+#gas{background:var(--gold);color:#151515}#brake{background:var(--red)}
+.subrow{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-top:7px}.subrow button{min-height:40px;font-size:12px}#start{background:#176b45}
+.note{text-align:center;color:#aeb9c7;font-size:10px;margin-top:6px}
+@media(max-height:650px){header{min-height:50px;padding:5px 10px}#panel{padding:5px 8px calc(5px + env(safe-area-inset-bottom))}.stats{margin-bottom:5px}.controls button,.controls select{min-height:43px}.subrow{margin-top:5px}.subrow button{min-height:34px}}
+</style>
+</head>
+<body><div id="app">
+<header><div><div class="brand">🚌 MTANGI EXPRESS</div><div class="route">TANGA → DAR ES SALAAM • SCANIA COACH</div></div><div class="sim">SIMULATOR</div></header>
+<main id="scene"><canvas id="game"></canvas><div class="hud"><span>KASI: <b id="speed">0</b> km/h</span><span>SAFARI: <b id="distance">0.0</b> km</span></div><div id="message">Bonyeza <b>ONDOA / ANZA</b> kuwasha basi, chagua gia D, kisha shikilia GESI.</div></main>
+<section id="panel">
+<div class="stats"><div><small>GEAR</small><strong id="gearLabel">N</strong></div><div><small>HALI</small><strong id="status">IMEZIMWA</strong></div><div><small>MAHALI</small><strong id="place">TANGA</strong></div></div>
+<div class="controls"><button id="left">◀</button><button id="right">▶</button><select id="gear"><option value="N">N — Neutral</option><option value="D">D — Drive</option><option value="R">R — Reverse</option></select><button id="gas">GESI ▲</button><button id="brake">BREKI</button></div>
+<div class="subrow"><button id="start">ONDOA / ANZA</button><button id="horn">HONI 🔊</button><button id="reset">ANZA UPYA</button></div>
+<div class="note">Tumia vitufe vya mshale au WASD. Safari ya majaribio ya Tanga hadi Dar es Salaam.</div>
+</section></div>
 <script>
-(()=>{const $=id=>document.getElementById(id),cv=$('game'),area=$('scene');let renderer,scene,camera,bus,road,wheels=[],speed=0,km=0,steer=0,gas=false,brake=false,started=false,gear='N',last=0;
-function box(g,w,h,d,x,y,z,mat){let o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);o.position.set(x,y,z);o.castShadow=true;g.add(o);return o}
-function buildBus(){
-let g=new THREE.Group();
-const M=(c,metal=0,rough=.4)=>new THREE.MeshStandardMaterial({color:c,metalness:metal,roughness:rough});
-const white=M(0xe8edf1,.18,.3),dark=M(0x111923,.25,.3),orange=M(0xff8c00,.15,.32),glass=M(0x102d40,.55,.13),rubber=M(0x090b0e,.05,.82),chrome=M(0xb9c4cc,.85,.2),red=M(0xc9232d),lamp=M(0xfff1c4,.2,.18),seat=M(0x29394b,.1,.65);
-const B=(w,h,d,x,y,z,m)=>box(g,w,h,d,x,y,z,m);
-B(2.42,2.62,7.45,0,1.72,0,white);B(2.45,.38,7.48,0,.48,0,dark);B(2.47,.17,7.5,0,.72,0,orange);B(2.46,.13,7.5,0,2.98,0,orange);B(2.38,.12,7.2,0,3.08,0,dark);
-// Front windscreen, destination panel, lights and grille
-B(2.12,1.12,.055,0,2.27,-3.77,glass);B(1.5,.25,.065,0,3.02,-3.79,dark);B(1.2,.11,.075,0,3.03,-3.835,orange);B(2.16,.12,.10,0,1.62,-3.80,dark);
-B(.66,.35,.12,-.78,1.20,-3.82,lamp);B(.66,.35,.12,.78,1.20,-3.82,lamp);B(.24,.32,.12,-1.03,1.22,-3.82,red);B(.24,.32,.12,1.03,1.22,-3.82,red);B(1.65,.18,.18,0,.83,-3.82,chrome);B(1.1,.42,.08,0,1.35,-3.84,dark);
-for(let i=-2;i<=2;i++)B(.035,.32,.025,i*.18,1.35,-3.89,chrome);
-// Rear
-B(2.08,1.02,.05,0,2.25,3.77,glass);B(2.12,.15,.10,0,1.57,3.81,dark);B(.34,.55,.12,-.91,1.28,3.82,red);B(.34,.55,.12,.91,1.28,3.82,red);B(1.8,.16,.12,0,.83,3.82,chrome);
-for(let s of [-1,1]){
- B(.045,1.08,6.55,s*1.225,2.30,0,glass);
- for(let i=0;i<=7;i++)B(.055,1.12,.055,s*1.255,2.30,-3.18+i*.91,dark);
- B(.065,.12,6.9,s*1.26,1.63,0,chrome);B(.07,.17,6.95,s*1.26,1.18,0,orange);B(.055,.65,1.0,s*1.27,1.12,1.7,dark);B(.06,.06,6.9,s*1.27,2.91,0,orange);
- B(.08,.09,.68,s*1.32,2.58,-3.23,dark);B(.18,.42,.12,s*1.39,2.55,-3.50,dark);B(.12,.32,.04,s*1.39,2.55,-3.57,glass);
- for(let z of [-2.35,2.35]){let a=new THREE.Mesh(new THREE.TorusGeometry(.62,.075,8,28,Math.PI),dark);a.rotation.x=Math.PI/2;a.position.set(s*1.215,.58,z);g.add(a)}
+(()=>{
+const $=id=>document.getElementById(id),c=$("game"),x=c.getContext("2d");
+let W=0,H=0,D=1;
+const s={on:false,gear:"N",v:0,km:0,gas:false,brake:false,L:false,R:false,steer:0,offset:0,last:0};
+function size(){let r=c.getBoundingClientRect();D=Math.min(devicePixelRatio||1,2);W=r.width;H=r.height;c.width=W*D;c.height=H*D;x.setTransform(D,0,0,D,0,0);draw()}
+addEventListener("resize",size);
+function rr(a,b,w,h,r,col,stroke){x.beginPath();x.roundRect(a,b,w,h,r);if(col){x.fillStyle=col;x.fill()}if(stroke){x.strokeStyle=stroke;x.lineWidth=2;x.stroke()}}
+function tree(a,b,z){x.fillStyle="#69452d";x.fillRect(a-2*z,b,4*z,13*z);x.fillStyle="#286341";x.beginPath();x.arc(a,b-6*z,10*z,0,7);x.fill();x.fillStyle="#3c8150";x.beginPath();x.arc(a-5*z,b-10*z,6*z,0,7);x.fill()}
+function bus(a,b,z){
+x.save();x.translate(a,b);x.scale(z,z);
+x.fillStyle="#0005";x.beginPath();x.ellipse(0,8,61,14,0,0,7);x.fill();
+rr(-49,-42,13,39,5,"#111");rr(36,-42,13,39,5,"#111");rr(-49,16,13,35,5,"#111");rr(36,16,13,35,5,"#111");
+rr(-43,-94,86,150,12,"#d9dde2","#fff");rr(-37,-89,74,30,7,"#edf0f2","#adb8c2");
+x.fillStyle="#153247";x.beginPath();x.moveTo(-35,-54);x.lineTo(35,-54);x.lineTo(31,-19);x.lineTo(-31,-19);x.closePath();x.fill();
+x.strokeStyle="#8db6c9";x.lineWidth=2;x.beginPath();x.moveTo(0,-53);x.lineTo(0,-20);x.stroke();
+for(let yy=-12;yy<28;yy+=20)rr(-34,yy,68,15,3,"#18394e","#8fa9b7");
+rr(-24,34,48,12,3,"#303b45");x.fillStyle="white";x.font="bold 9px Arial";x.textAlign="center";x.fillText("SCANIA",0,43);
+rr(-37,48,13,5,2,"#f7d36b");rr(24,48,13,5,2,"#f7d36b");rr(-40,54,80,6,3,"#4c5965");x.fillStyle="#c93432";x.fillRect(-42,29,84,4);x.restore()
 }
-for(let row=0;row<9;row++)for(let s of [-1,1]){let z=-2.65+row*.65;B(.48,.48,.42,s*.58,1.72,z,seat);B(.48,.42,.12,s*.58,2.12,z+.15,seat)}
-B(.78,.55,.52,0,1.55,-3.02,dark);let sw=new THREE.Mesh(new THREE.TorusGeometry(.22,.035,8,24),chrome);sw.position.set(-.48,1.78,-3.15);g.add(sw);
-wheels=[];
-for(let s of [-1,1])for(let z of [-2.35,2.35]){
- let t=new THREE.Mesh(new THREE.CylinderGeometry(.53,.53,.30,36),rubber);t.rotation.z=Math.PI/2;t.position.set(s*1.25,.57,z);g.add(t);wheels.push(t);
- let r=new THREE.Mesh(new THREE.CylinderGeometry(.34,.34,.315,32),chrome);r.rotation.z=Math.PI/2;r.position.set(s*1.25,.57,z);g.add(r);
- let h=new THREE.Mesh(new THREE.CylinderGeometry(.19,.19,.33,24),dark);h.rotation.z=Math.PI/2;h.position.set(s*1.25,.57,z);g.add(h);
- for(let k=0;k<8;k++){let a=k*Math.PI/4,v=new THREE.Mesh(new THREE.SphereGeometry(.035,8,8),lamp);v.position.set(s*1.43,.57+Math.cos(a)*.25,z+Math.sin(a)*.25);g.add(v)}
+function draw(){
+if(!W||!H)return;x.clearRect(0,0,W,H);let hor=H*.36,cx=W/2+s.steer*14;
+let sky=x.createLinearGradient(0,0,0,hor);sky.addColorStop(0,"#78b7d5");sky.addColorStop(1,"#d6e7e7");x.fillStyle=sky;x.fillRect(0,0,W,hor);
+x.fillStyle="#6e9b70";x.beginPath();x.moveTo(0,hor);for(let a=0;a<=W+20;a+=20)x.lineTo(a,hor-14-Math.sin(a*.018)*10-Math.cos(a*.035)*6);x.lineTo(W,hor+30);x.lineTo(0,hor+30);x.fill();
+x.fillStyle="#65945b";x.fillRect(0,hor,W,H-hor);
+for(let i=0;i<16;i++){let yy=hor+((i*43+s.offset*1.8)%(H-hor));tree(i%2?W*.92:W*.08,yy,Math.max(.35,yy/H*.85))}
+x.fillStyle="#4a4d50";x.beginPath();x.moveTo(cx-W*.09,hor);x.lineTo(cx+W*.09,hor);x.lineTo(W*.94,H);x.lineTo(W*.06,H);x.closePath();x.fill();
+x.strokeStyle="#eee7cf";x.lineWidth=3;x.beginPath();x.moveTo(cx-W*.085,hor);x.lineTo(W*.075,H);x.moveTo(cx+W*.085,hor);x.lineTo(W*.925,H);x.stroke();
+x.strokeStyle="#f8e6a0";x.lineWidth=4;x.setLineDash([22,22]);x.lineDashOffset=-s.offset*2;x.beginPath();x.moveTo(cx,hor);x.lineTo(cx,H);x.stroke();x.setLineDash([]);
+bus(cx,H*.83,Math.max(.55,Math.min(1.05,W/390)));
 }
-B(.9,.16,1.15,0,3.17,1.75,dark);B(.42,.10,.65,0,3.30,1.75,chrome);
-let an=new THREE.Mesh(new THREE.CylinderGeometry(.012,.02,.42,8),dark);an.position.set(.72,3.34,2.9);g.add(an);
-for(let s of [-1,1]){B(.025,.24,3.8,s*1.285,2.72,.25,orange);B(.03,.10,2.2,s*1.29,2.48,.45,white)}
-g.position.set(0,0,3.2);return g;
-}
-function init(){renderer=new THREE.WebGLRenderer({canvas:cv,antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.shadowMap.enabled=true;scene=new THREE.Scene();scene.background=new THREE.Color(0x9ac6df);scene.fog=new THREE.Fog(0x9ac6df,35,110);camera=new THREE.PerspectiveCamera(58,1,.1,220);camera.position.set(5.2,5.4,11.5);
-scene.add(new THREE.HemisphereLight(0xdceeff,0x40513b,2));let sun=new THREE.DirectionalLight(0xffffff,2);sun.position.set(-8,15,8);sun.castShadow=true;scene.add(sun);
-let ground=new THREE.Mesh(new THREE.PlaneGeometry(180,230),new THREE.MeshStandardMaterial({color:0x426b40}));ground.rotation.x=-Math.PI/2;ground.position.z=-55;scene.add(ground);
-road=new THREE.Group();scene.add(road);let asphalt=new THREE.Mesh(new THREE.PlaneGeometry(10,220),new THREE.MeshStandardMaterial({color:0x343a40}));asphalt.rotation.x=-Math.PI/2;asphalt.position.set(0,.02,-55);road.add(asphalt);
-for(let x of [-5,5]){let l=new THREE.Mesh(new THREE.BoxGeometry(.15,.03,220),new THREE.MeshBasicMaterial({color:0xf4e9c8}));l.position.set(x,.04,-55);road.add(l)}for(let z=-105;z<5;z+=8){let d=new THREE.Mesh(new THREE.BoxGeometry(.16,.03,3.5),new THREE.MeshBasicMaterial({color:0xffffff}));d.position.set(0,.05,z);road.add(d)}
-for(let i=0;i<36;i++)for(let s of [-1,1]){let z=-i*6-5,x=s*(7+Math.random()*9),tr=new THREE.Mesh(new THREE.CylinderGeometry(.12,.17,1.6,7),new THREE.MeshStandardMaterial({color:0x67472b}));tr.position.set(x,.8,z);scene.add(tr);let crown=new THREE.Mesh(new THREE.SphereGeometry(1.05,8,7),new THREE.MeshStandardMaterial({color:0x34703c}));crown.position.set(x,2,z);crown.scale.y=1.2;scene.add(crown)}
-bus=buildBus();scene.add(bus);resize();loop(0)}
-function resize(){if(!renderer)return;let w=area.clientWidth,h=area.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}
-function loop(t){requestAnimationFrame(loop);let dt=Math.min((t-last)/1000||0,.05);last=t;if(started&&gear==='D'&&gas)speed=Math.min(120,speed+18*dt);else if(started&&gear==='R'&&gas)speed=Math.max(-15,speed-8*dt);else speed*=Math.pow(brake?.08:.985,dt*60);if(brake)speed*=Math.pow(.08,dt*3);if(gear==='N'&&!gas)speed*=Math.pow(.65,dt);km+=Math.max(0,speed)*dt/3600;steer*=.94;if(bus){bus.position.x=Math.max(-3,Math.min(3,bus.position.x+steer*dt*4));bus.rotation.y=-steer*.09;for(const w of wheels)w.rotation.y+=speed*dt*.11}road.position.z=(km*32)%8;camera.position.x+=(bus.position.x*.48-camera.position.x)*.04;camera.lookAt(bus.position.x*.25,1.2,-5);renderer.render(scene,camera);$('speed').textContent=Math.round(Math.abs(speed));$('distance').textContent=km.toFixed(1);$('gearText').textContent=gear;$('status').textContent=speed>1?'INAENDA':'IMESIMAMA';$('place').textContent=km<20?'TANGA':km<75?'NJIANI':'KUELEKEA DAR';if(km>=100){started=false;speed=0;$('message').textContent='Hongera! Umefika Dar es Salaam. Bonyeza ANZA UPYA.';$('message').style.display='block'}}
-function hold(id,on,off){let b=$(id);b.addEventListener('pointerdown',e=>{e.preventDefault();on()});['pointerup','pointerleave','pointercancel'].forEach(ev=>b.addEventListener(ev,off))}
-hold('gas',()=>gas=true,()=>gas=false);hold('brake',()=>brake=true,()=>brake=false);hold('left',()=>steer=-1,()=>steer=0);hold('right',()=>steer=1,()=>steer=0);
-$('gear').onchange=e=>gear=e.target.value;$('start').onclick=()=>{started=true;if(gear==='N'){gear='D';$('gear').value='D'}$('message').style.display='none'};
-$('reset').onclick=()=>{speed=km=steer=0;started=false;gear='N';$('gear').value='N';bus.position.x=0;$('message').textContent='Safari mpya! Chagua D kisha gusa GESI.';$('message').style.display='block'};
-$('horn').onclick=()=>{try{let c=new(window.AudioContext||window.webkitAudioContext)(),o=c.createOscillator(),v=c.createGain();o.connect(v);v.connect(c.destination);o.frequency.value=390;v.gain.value=.12;o.start();o.stop(c.currentTime+.35)}catch(e){}};
-window.addEventListener('resize',resize);if(window.L){let map=L.map('map',{zoomControl:false,attributionControl:false,scrollWheelZoom:false,dragging:false}).setView([-6.4,38.6],6);L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:18}).addTo(map);let r=[[-5.09,39.1],[-5.3,38.8],[-5.6,38.5],[-6.15,38.4],[-6.8,38.3],[-7.09,39.2],[-6.8,39.28]];L.polyline(r,{color:'#ff9700',weight:4}).addTo(map);L.marker(r[0]).addTo(map);L.marker(r[r.length-1]).addTo(map)}init();
+function ui(){$("speed").textContent=Math.round(s.v);$("distance").textContent=s.km.toFixed(1);$("gearLabel").textContent=s.gear;$("status").textContent=!s.on?"IMEZIMWA":s.v>1?"INAENDA":"IMESIMAMA";$("place").textContent=s.km<20?"TANGA":s.km<100?"NJIANI":"DAR ES SALAAM"}
+function loop(t){let dt=Math.min(.05,(t-s.last)/1000||0);s.last=t;
+if(s.on){if(s.brake)s.v=Math.max(0,s.v-48*dt);else if(s.gas&&(s.gear==="D"||s.gear==="R"))s.v=Math.min(s.gear==="R"?15:110,s.v+(s.gear==="R"?10:17)*dt);else s.v=Math.max(0,s.v-3.2*dt);
+if(s.gear==="N"&&s.gas)s.v=Math.max(0,s.v-8*dt);s.km=Math.max(0,s.km+s.v*dt/3600*(s.gear==="R"?-1:1));s.offset+=s.v*dt*.8;
+let target=(s.L?-1:0)+(s.R?1:0);s.steer+=(target-s.steer)*Math.min(1,dt*5)}else{s.v=0;s.steer*=.9}
+draw();ui();requestAnimationFrame(loop)}
+function hold(id,key){let e=$(id);e.addEventListener("pointerdown",ev=>{ev.preventDefault();s[key]=true;e.classList.add("active")});["pointerup","pointercancel","pointerleave"].forEach(v=>e.addEventListener(v,()=>{s[key]=false;e.classList.remove("active")}))}
+hold("gas","gas");hold("brake","brake");hold("left","L");hold("right","R");
+$("gear").onchange=e=>{s.gear=e.target.value;ui()};
+$("start").onclick=()=>{s.on=!s.on;$("start").textContent=s.on?"ZIMA INJINI":"ONDOA / ANZA";$("message").innerHTML=s.on?"Injini imewaka. Chagua <b>D — Drive</b>, kisha shikilia GESI.":"Bonyeza <b>ONDOA / ANZA</b> kuwasha basi."; $("message").style.display="block";if(s.on)setTimeout(()=>{if(s.on)$("message").style.display="none"},2500);ui()};
+$("reset").onclick=()=>{s.on=false;s.gear="N";s.v=s.km=s.offset=s.steer=0;s.gas=s.brake=s.L=s.R=false;$("gear").value="N";$("start").textContent="ONDOA / ANZA";$("message").style.display="block";$("message").innerHTML="Bonyeza <b>ONDOA / ANZA</b> kuwasha basi, chagua gia D, kisha shikilia GESI.";ui()};
+$("horn").onclick=()=>{try{let A=window.AudioContext||window.webkitAudioContext,a=new A,o=a.createOscillator(),g=a.createGain();o.type="square";o.frequency.value=420;g.gain.value=.08;o.connect(g);g.connect(a.destination);o.start();setTimeout(()=>{o.stop();a.close()},280)}catch(e){}};
+addEventListener("keydown",e=>{let k=e.key.toLowerCase();if(["arrowup","w"].includes(k)){s.gas=true;e.preventDefault()}if(["arrowdown","s"," "].includes(k)){s.brake=true;e.preventDefault()}if(["arrowleft","a"].includes(k)){s.L=true;e.preventDefault()}if(["arrowright","d"].includes(k)){s.R=true;e.preventDefault()}});
+addEventListener("keyup",e=>{let k=e.key.toLowerCase();if(["arrowup","w"].includes(k))s.gas=false;if(["arrowdown","s"," "].includes(k))s.brake=false;if(["arrowleft","a"].includes(k))s.L=false;if(["arrowright","d"].includes(k))s.R=false});
+size();ui();requestAnimationFrame(loop);
 })();
 </script></body></html>
