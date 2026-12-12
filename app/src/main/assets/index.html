@@ -17,10 +17,19 @@ header{min-height:62px;padding:8px 12px;background:var(--navy);display:flex;alig
 #message{position:absolute;left:50%;top:48%;transform:translate(-50%,-50%);background:#14283bef;padding:12px 16px;border-radius:12px;text-align:center;width:min(84%,440px);font-size:14px;line-height:1.4;pointer-events:none;z-index:4}
 #panel{background:var(--navy);padding:8px 10px calc(8px + env(safe-area-inset-bottom))}
 .stats{display:grid;grid-template-columns:1fr 1.5fr 1fr;text-align:center;gap:4px;margin-bottom:8px}.stats small{display:block;color:#aeb9c7;font-size:10px;margin-bottom:3px}.stats strong{font-size:clamp(14px,4vw,19px)}
-.controls{display:grid;grid-template-columns:.8fr .8fr 1.7fr .9fr .9fr;gap:6px}
+.controls{display:grid;grid-template-columns:1.05fr 1.25fr 1fr 1fr;gap:7px;align-items:center}
 button,select{border:0;border-radius:12px;font-weight:800;font-size:clamp(12px,3.2vw,16px);min-height:52px;padding:8px 4px}
 button{background:#2b4057;color:#fff;touch-action:none}button:active,button.active{filter:brightness(1.25);transform:scale(.98)}select{background:#f2f4f8;color:#111;min-width:0}
+#steering{height:88px;min-height:88px;border-radius:16px;background:transparent;display:flex;align-items:center;justify-content:center;position:relative;padding:0;touch-action:none}
+.wheelrim{width:76px;height:76px;border:10px solid #c5cbd1;border-radius:50%;box-shadow:inset 0 0 0 3px #596575,0 3px 7px #0008;position:relative;display:block;transform:rotate(0deg)}
+.wheelrim:before,.wheelrim:after{content:"";position:absolute;background:#9ba5af;border-radius:4px;left:50%;top:2px;width:8px;height:28px;transform:translateX(-50%);transform-origin:50% 100%}
+.wheelrim:after{top:auto;bottom:2px;height:25px}
+.wheelhub{position:absolute;left:50%;top:50%;width:22px;height:22px;border-radius:50%;background:#ff9d00;border:3px solid #26384a;transform:translate(-50%,-50%)}
+.wheelhint{position:absolute;bottom:0;font-size:9px;color:#cbd5df;font-weight:700;white-space:nowrap}
+.pedal{height:88px;min-height:88px;border-radius:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:5px 3px;touch-action:none}
+.pedalplate{width:34px;height:39px;border-radius:7px 7px 11px 11px;border:3px solid #d4dbe2;background:repeating-linear-gradient(135deg,#596675 0 4px,#26384a 4px 8px);transform:perspective(45px) rotateX(12deg);box-shadow:0 3px 4px #0008}
 #gas{background:var(--gold);color:#151515}#brake{background:var(--red)}
+#gas .pedalplate{background:repeating-linear-gradient(135deg,#ffcf68 0 4px,#bd6e00 4px 8px);border-color:#fff0cf}
 .subrow{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-top:7px}.subrow button{min-height:40px;font-size:12px}#start{background:#176b45}
 .note{text-align:center;color:#aeb9c7;font-size:10px;margin-top:6px}
 @media(max-height:650px){header{min-height:50px;padding:5px 10px}#panel{padding:5px 8px calc(5px + env(safe-area-inset-bottom))}.stats{margin-bottom:5px}.controls button,.controls select{min-height:43px}.subrow{margin-top:5px}.subrow button{min-height:34px}}
@@ -35,9 +44,14 @@ button{background:#2b4057;color:#fff;touch-action:none}button:active,button.acti
 </main>
 <section id="panel">
 <div class="stats"><div><small>GEAR</small><strong id="gearLabel">N</strong></div><div><small>HALI</small><strong id="status">IMEZIMWA</strong></div><div><small>MAHALI</small><strong id="place">TANGA</strong></div></div>
-<div class="controls"><button id="left">◀</button><button id="right">▶</button><select id="gear"><option value="N">N — Neutral</option><option value="D">D — Drive</option><option value="R">R — Reverse</option></select><button id="gas">GESI ▲</button><button id="brake">BREKI</button></div>
+<div class="controls">
+ <button id="steering" aria-label="Usukani: vuta kushoto au kulia"><span class="wheelrim" id="wheelrim"><span class="wheelhub"></span></span><span class="wheelhint">USUKANI</span></button>
+ <select id="gear"><option value="N">N — Neutral</option><option value="D">D — Drive</option><option value="R">R — Reverse</option></select>
+ <button id="gas" class="pedal"><span class="pedalplate"></span><span>GESI</span></button>
+ <button id="brake" class="pedal"><span class="pedalplate"></span><span>BREKI</span></button>
+ </div>
 <div class="subrow"><button id="start">ONDOA / ANZA</button><button id="horn">HONI 🔊</button><button id="reset">ANZA UPYA</button></div>
-<div class="note">Shikilia GESI au BREKI. Tumia mishale / WASD. Kamera iko nyuma ya basi.</div>
+<div class="note">Shikilia GESI au BREKI. Gusa na kokota usukani. Shikilia pedali za GESI au BREKI.</div>
 </section></div>
 
 <script src="https://cdn.jsdelivr.net/npm/three@0.146.0/build/three.min.js"></script>
@@ -108,12 +122,26 @@ function init3D(){
      const rubber=new THREE.MeshStandardMaterial({color:0x151719,roughness:.95});
      const hubmat=new THREE.MeshStandardMaterial({color:0xb8c0c7,metalness:.65,roughness:.35});
      const wheels=[];
-     const wr=Math.max(.22,scaledH*.145), wheelGeo=new THREE.CylinderGeometry(wr,wr,Math.max(.12,scaledW*.075),20);
+     const wr=Math.max(.15,scaledH*.105), wheelGeo=new THREE.CylinderGeometry(wr,wr,Math.max(.10,scaledW*.105),24);
+     // Model origin is at the bus centre: place all four tyres beside the lower body, touching the road.
      for(const x of [-1,1])for(const z of [-1,1]){
       const wheel=new THREE.Mesh(wheelGeo,rubber);wheel.rotation.z=Math.PI/2;
-      wheel.position.set(x*scaledW*.43,wr, z*scaledL*.31);accessory.add(wheel);wheels.push(wheel);
-      const hub=new THREE.Mesh(new THREE.CylinderGeometry(wr*.48,wr*.48,Math.max(.13,scaledW*.079),16),hubmat);
+      wheel.position.set(x*(scaledW*.49+wr*.28),-scaledH*.5+wr, z*scaledL*.31);accessory.add(wheel);wheels.push(wheel);
+      const hub=new THREE.Mesh(new THREE.CylinderGeometry(wr*.48,wr*.48,Math.max(.11,scaledW*.11),20),hubmat);
       hub.rotation.z=Math.PI/2;hub.position.copy(wheel.position);hub.position.x+=x*.012;accessory.add(hub);wheels.push(hub);
+     }
+     // Side branding and orange waist stripe, attached to the coach body.
+     const stripeMat=new THREE.MeshStandardMaterial({color:0xff9d00,roughness:.55});
+     for(const x of [-1,1]){
+      const stripe=new THREE.Mesh(new THREE.BoxGeometry(.025,scaledH*.035,scaledL*.82),stripeMat);
+      stripe.position.set(x*(scaledW*.505),-scaledH*.12,0);accessory.add(stripe);
+      const signCanvas=document.createElement("canvas");signCanvas.width=1024;signCanvas.height=256;
+      const ctx=signCanvas.getContext("2d");ctx.fillStyle="#101827";ctx.fillRect(0,0,1024,256);
+      ctx.fillStyle="#ff9d00";ctx.font="900 112px Arial";ctx.textAlign="center";ctx.fillText("MTANGI EXPRESS",512,158);
+      const signTex=new THREE.CanvasTexture(signCanvas);signTex.colorSpace=THREE.SRGBColorSpace;
+      const sign=new THREE.Mesh(new THREE.PlaneGeometry(scaledL*.58,scaledH*.20),new THREE.MeshBasicMaterial({map:signTex,side:THREE.DoubleSide,transparent:false}));
+      sign.rotation.y=x>0?Math.PI/2:-Math.PI/2;
+      sign.position.set(x*(scaledW*.512),scaledH*.30,0);accessory.add(sign);
      }
      const mirrorMat=new THREE.MeshStandardMaterial({color:0x202a32,metalness:.35,roughness:.4});
      for(const x of [-1,1]){
@@ -159,7 +187,14 @@ function loop(t){const dt=Math.min(.05,(t-s.last)/1000||0);s.last=t;
  const target=(s.L?-1:0)+(s.R?1:0);s.steer+=(target-s.steer)*Math.min(1,dt*5);
  if(fallback.style.display!=="none")fallbackDraw();ui();requestAnimationFrame(loop)}
 function hold(id,key){const e=$(id);e.addEventListener("pointerdown",ev=>{ev.preventDefault();s[key]=true;e.classList.add("active");if(e.setPointerCapture)e.setPointerCapture(ev.pointerId)});["pointerup","pointercancel","lostpointercapture"].forEach(v=>e.addEventListener(v,()=>{s[key]=false;e.classList.remove("active")}))}
-hold("gas","gas");hold("brake","brake");hold("left","L");hold("right","R");
+hold("gas","gas");hold("brake","brake");
+// Usukani wa kuguswa: gusa/kokota kushoto au kulia ili kugeuza basi.
+const steering=$("steering"),wheelrim=$("wheelrim");let steeringPointer=null;
+steering.addEventListener("pointerdown",e=>{e.preventDefault();steeringPointer=e.pointerId;steering.setPointerCapture(e.pointerId);steerFromTouch(e);});
+steering.addEventListener("pointermove",e=>{if(steeringPointer===e.pointerId)steerFromTouch(e)});
+function steerFromTouch(e){const r=steering.getBoundingClientRect(),x=(e.clientX-r.left)/r.width;const val=(x-.5)*2;s.L=val<-.12;s.R=val>.12;wheelrim.style.transform=`rotate(${Math.max(-150,Math.min(150,val*150))}deg)`;}
+function releaseSteering(){steeringPointer=null;s.L=false;s.R=false;wheelrim.style.transform="rotate(0deg)"}
+["pointerup","pointercancel","lostpointercapture"].forEach(ev=>steering.addEventListener(ev,releaseSteering));
 $("gear").onchange=e=>{s.gear=e.target.value;ui()};
 $("start").onclick=()=>{s.on=!s.on;if(s.on)engineStart();else engineStop();$("start").textContent=s.on?"ZIMA INJINI":"ONDOA / ANZA";msg.innerHTML=s.on?"Injini imewaka. Chagua <b>D — Drive</b>, kisha shikilia GESI.":"Bonyeza <b>ONDOA / ANZA</b> kuwasha basi.";msg.style.display="block";if(s.on)setTimeout(()=>{if(s.on)msg.style.display="none"},2500);ui()};
 $("reset").onclick=()=>{s.on=false;engineStop();s.gear="N";s.v=s.km=s.steer=0;s.gas=s.brake=s.L=s.R=false;$("gear").value="N";$("start").textContent="ONDOA / ANZA";msg.style.display="block";msg.innerHTML="Bonyeza <b>ONDOA / ANZA</b>, chagua D, kisha shikilia GESI.";ui()};
