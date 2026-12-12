@@ -193,6 +193,8 @@ function init3D(){
      bus=g.scene;
      const box=new THREE.Box3().setFromObject(bus),size=new THREE.Vector3();box.getSize(size);
      const center=new THREE.Vector3();box.getCenter(center);bus.position.sub(center);
+     // Rangi ya mwili: nyeupe ya lulu; madirisha na matairi yanaachwa kama yalivyo.
+     bus.traverse(obj=>{if(obj.isMesh){const mats=Array.isArray(obj.material)?obj.material:[obj.material];mats.forEach(mat=>{if(mat&&mat.color){const c=mat.color;const bright=(c.r+c.g+c.b)/3;if(bright>.68&&(!mat.map)){mat.color.setHex(0xf2f0e8);mat.roughness=.58;}}});}});
      const maxDim=Math.max(size.x,size.y,size.z)||1,scale=5.2/maxDim;bus.scale.setScalar(scale);bus.rotation.y=Math.PI;
      const W=size.x*scale,H=size.y*scale,L=size.z*scale;
      const b2=new THREE.Box3().setFromObject(bus);bus.position.y-=b2.min.y;
@@ -219,12 +221,13 @@ function init3D(){
      const black=new THREE.MeshStandardMaterial({color:0x101827,roughness:.65});
      for(const side of [-1,1]){
       const stripe=new THREE.Mesh(new THREE.BoxGeometry(.035,H*.045,L*.78),orange);stripe.position.set(side*(W*.505),-H*.16,0);accessory.add(stripe);
-      const lower=new THREE.Mesh(new THREE.BoxGeometry(.025,H*.11,L*.58),black);lower.position.set(side*(W*.507),-H*.30,0);accessory.add(lower);
-      const signCanvas=document.createElement("canvas");signCanvas.width=1024;signCanvas.height=256;
-      const ctx=signCanvas.getContext("2d");ctx.fillStyle="#101827";ctx.fillRect(0,0,1024,256);ctx.fillStyle="#ff9d00";ctx.font="900 112px Arial";ctx.textAlign="center";ctx.fillText("MTANGI EXPRESS",512,158);
+      const lower=new THREE.Mesh(new THREE.BoxGeometry(.025,H*.075,L*.70),black);lower.position.set(side*(W*.507),-H*.34,0);accessory.add(lower);
+      // Nembo ndogo pembeni: inawekwa karibu na mwili, si kama bango refu.
+      const signCanvas=document.createElement("canvas");signCanvas.width=1024;signCanvas.height=180;
+      const ctx=signCanvas.getContext("2d");ctx.fillStyle="#ff9d00";ctx.fillRect(0,0,1024,180);ctx.fillStyle="#101827";ctx.font="900 105px Arial";ctx.textAlign="center";ctx.fillText("MTANGI EXPRESS",512,125);
       const tex=new THREE.CanvasTexture(signCanvas);tex.colorSpace=THREE.SRGBColorSpace;
-      const sign=new THREE.Mesh(new THREE.PlaneGeometry(L*.60,H*.18),new THREE.MeshBasicMaterial({map:tex,side:THREE.DoubleSide}));
-      sign.rotation.y=side>0?Math.PI/2:-Math.PI/2;sign.position.set(side*(W*.512),H*.20,0);accessory.add(sign);
+      const sign=new THREE.Mesh(new THREE.PlaneGeometry(L*.34,H*.085),new THREE.MeshBasicMaterial({map:tex,side:THREE.DoubleSide}));
+      sign.rotation.y=side>0?Math.PI/2:-Math.PI/2;sign.position.set(side*(W*.509),H*.025,0);accessory.add(sign);
      }
      // Taa za mbele/nyuma na vioo vya pembeni.
      const mirrorMat=new THREE.MeshStandardMaterial({color:0x202a32,metalness:.4,roughness:.35});
@@ -235,8 +238,12 @@ function init3D(){
       const head=new THREE.Mesh(new THREE.BoxGeometry(W*.12,H*.06,.07),new THREE.MeshBasicMaterial({color:0xfff1bd}));head.position.set(side*W*.29,H*.20,L*.505);accessory.add(head);
       const tail=new THREE.Mesh(new THREE.BoxGeometry(W*.12,H*.06,.07),new THREE.MeshBasicMaterial({color:0xff2020}));tail.position.set(side*W*.29,H*.20,-L*.505);accessory.add(tail);
      }
-     // Bumper ya mbele yenye rangi ya machungwa.
+     // Bumper ya mbele na nembo ya kampuni.
      const bumper=new THREE.Mesh(new THREE.BoxGeometry(W*.82,H*.055,.12),orange);bumper.position.set(0,-H*.40,L*.505);accessory.add(bumper);
+     const frontBadgeCanvas=document.createElement("canvas");frontBadgeCanvas.width=768;frontBadgeCanvas.height=180;
+     const badgeCtx=frontBadgeCanvas.getContext("2d");badgeCtx.fillStyle="#101827";badgeCtx.fillRect(0,0,768,180);badgeCtx.fillStyle="#ff9d00";badgeCtx.font="900 86px Arial";badgeCtx.textAlign="center";badgeCtx.fillText("MTANGI EXPRESS",384,122);
+     const badgeTex=new THREE.CanvasTexture(frontBadgeCanvas);badgeTex.colorSpace=THREE.SRGBColorSpace;
+     const frontBadge=new THREE.Mesh(new THREE.PlaneGeometry(W*.52,H*.105),new THREE.MeshBasicMaterial({map:badgeTex,side:THREE.DoubleSide}));frontBadge.position.set(0,H*.16,L*.507);accessory.add(frontBadge);
      bus.userData.wheels=wheels;bus.position.z=2.1;scene.add(bus);
      msg.innerHTML="Karibu MTANGI EXPRESS! Mandhari, magari ya barabarani na basi vimepakiwa.";
      setTimeout(()=>{msg.style.display="none"},4000);
