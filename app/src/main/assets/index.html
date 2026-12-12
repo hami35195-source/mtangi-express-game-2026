@@ -119,53 +119,17 @@ function init3D(){
 
      // Vifaa vya ziada: matairi yanayozunguka, vioo na taa.
      const accessory=new THREE.Group();bus.add(accessory);
-     const rubber=new THREE.MeshStandardMaterial({
-  color:0x151719,
-  roughness:.95
-});
-
-const hubmat=new THREE.MeshStandardMaterial({
-  color:0xb8c0c7,
-  metalness:.65,
-  roughness:.35
-});
-
-const wheels=[];
-
-// Vipimo hivi ni vya ndani ya modeli kabla ya scaling.
-const wr=Math.max(.15,size.y*.105);
-const wheelGeo=new THREE.CylinderGeometry(
-  wr,wr,Math.max(.10,size.x*.12),32
-);
-
-// Magurudumu manne, mawili mbele na mawili nyuma.
-for(const x of [-1,1]){
-  for(const z of [-1,1]){
-    const wheel=new THREE.Mesh(wheelGeo,rubber);
-    wheel.rotation.z=Math.PI/2;
-
-    wheel.position.set(
-      x*(size.x*.5+wr*.35),
-      -size.y*.5+wr,
-      z*size.z*.31
-    );
-
-    accessory.add(wheel);
-    wheels.push(wheel);
-
-    const hub=new THREE.Mesh(
-      new THREE.CylinderGeometry(wr*.48,wr*.48,Math.max(.11,size.x*.13),24),
-      hubmat
-    );
-
-    hub.rotation.z=Math.PI/2;
-    hub.position.copy(wheel.position);
-    hub.position.x+=x*.012;
-
-    accessory.add(hub);
-    wheels.push(hub);
-  }
-}
+     const rubber=new THREE.MeshStandardMaterial({color:0x151719,roughness:.95});
+     const hubmat=new THREE.MeshStandardMaterial({color:0xb8c0c7,metalness:.65,roughness:.35});
+     const wheels=[];
+     const wr=Math.max(.15,scaledH*.105), wheelGeo=new THREE.CylinderGeometry(wr,wr,Math.max(.10,scaledW*.105),24);
+     // Model origin is at the bus centre: place all four tyres beside the lower body, touching the road.
+     for(const x of [-1,1])for(const z of [-1,1]){
+      const wheel=new THREE.Mesh(wheelGeo,rubber);wheel.rotation.z=Math.PI/2;
+      wheel.position.set(x*(scaledW*.49+wr*.28),-scaledH*.5+wr, z*scaledL*.31);accessory.add(wheel);wheels.push(wheel);
+      const hub=new THREE.Mesh(new THREE.CylinderGeometry(wr*.48,wr*.48,Math.max(.11,scaledW*.11),20),hubmat);
+      hub.rotation.z=Math.PI/2;hub.position.copy(wheel.position);hub.position.x+=x*.012;accessory.add(hub);wheels.push(hub);
+     }
      // Side branding and orange waist stripe, attached to the coach body.
      const stripeMat=new THREE.MeshStandardMaterial({color:0xff9d00,roughness:.55});
      for(const x of [-1,1]){
