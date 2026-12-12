@@ -100,8 +100,13 @@ function init3D(){
     const b2=new THREE.Box3().setFromObject(bus);bus.position.y-=b2.min.y;
     bus.position.z=2.1;scene.add(bus);
     threeReady=true;msg.innerHTML="Basi la 3D limepakiwa. Chagua gia <b>D</b>, kisha shikilia GESI.";
-    setTimeout(()=>{if(msg)msg.style.display="none"},3500);
-  },undefined,err=>{console.warn("GLB load failed",err);msg.innerHTML="Modeli ya 3D haijapakia. Hakikisha mtangi_bus.glb ipo ndani ya assets. Mchezo wa akiba utaendelea.";fallback.style.display="block";fallbackSize();});
+    setTimeout(()=>{if(msg)msg.style.display="none"},3500);},undefined,err=>{
+  console.error("GLB load failed:",err);
+  const detail=err && err.message ? err.message : String(err);
+  msg.textContent="KOSA LA 3D: "+detail;
+  fallback.style.display="block";
+  fallbackSize();
+});
   function render(){requestAnimationFrame(render);if(!renderer)return;const w=canvas.clientWidth,h=canvas.clientHeight;if(w&&h){const d=Math.min(devicePixelRatio||1,1.7);if(canvas.width!==Math.floor(w*d)||canvas.height!==Math.floor(h*d)){renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}}
    if(bus){bus.position.x=s.steer*1.45;bus.position.z=2.1;bus.rotation.z=-s.steer*.025}
    roadMarks.forEach(m=>{m.position.z+=s.v*.018;if(m.position.z>12)m.position.z=-140});
