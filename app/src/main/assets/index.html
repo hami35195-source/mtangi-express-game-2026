@@ -67,7 +67,7 @@ function fallbackDraw(){
  const r=fallback.getBoundingClientRect(),w=r.width,h=r.height;if(!w||!h)return;
  fx.clearRect(0,0,w,h);const hor=h*.36,cx=w/2+s.steer*14;
  const sky=fx.createLinearGradient(0,0,0,hor);sky.addColorStop(0,"#78b7d5");sky.addColorStop(1,"#d6e7e7");fx.fillStyle=sky;fx.fillRect(0,0,w,hor);
- fx.fillStyle="#65945b";fx.fillRect(0,hor,w,h-hor);
+ fx.fillStyle="#527d43";fx.fillRect(0,hor,w,h-hor);fx.fillStyle="#789b63";for(let i=0;i<7;i++){fx.beginPath();fx.ellipse((i-3)*w*.19,hor+8, w*.16, h*.09,0,Math.PI,0);fx.fill()}
  fx.fillStyle="#4a4d50";fx.beginPath();fx.moveTo(cx-w*.09,hor);fx.lineTo(cx+w*.09,hor);fx.lineTo(w*.94,h);fx.lineTo(w*.06,h);fx.closePath();fx.fill();
  fx.strokeStyle="#eee7cf";fx.lineWidth=3;fx.beginPath();fx.moveTo(cx-w*.085,hor);fx.lineTo(w*.075,h);fx.moveTo(cx+w*.085,hor);fx.lineTo(w*.925,h);fx.stroke();
  fx.strokeStyle="#f8e6a0";fx.lineWidth=4;fx.setLineDash([22,22]);fx.lineDashOffset=-s.km*18;fx.beginPath();fx.moveTo(cx,hor);fx.lineTo(cx,h);fx.stroke();fx.setLineDash([]);
@@ -84,80 +84,106 @@ function init3D(){
  try{
   renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:false});renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.7));renderer.setSize(canvas.clientWidth,canvas.clientHeight,false);renderer.setClearColor(0x9bc9df);
   if(renderer.outputColorSpace)renderer.outputColorSpace=THREE.SRGBColorSpace;
-  scene=new THREE.Scene();scene.background=new THREE.Color(0x9bc9df);scene.fog=new THREE.Fog(0x9bc9df,45,180);
+  scene=new THREE.Scene();scene.background=new THREE.Color(0xb8d9e8);scene.fog=new THREE.Fog(0xb8d9e8,75,230);
   camera=new THREE.PerspectiveCamera(62,canvas.clientWidth/canvas.clientHeight,.1,300);camera.position.set(0,5.8,12);camera.lookAt(0,1,0);
-  scene.add(new THREE.HemisphereLight(0xffffff,0x536b45,2));
-  const sun=new THREE.DirectionalLight(0xffffff,2.1);sun.position.set(-8,16,8);scene.add(sun);
-  const ground=new THREE.Mesh(new THREE.PlaneGeometry(300,300),new THREE.MeshStandardMaterial({color:0x66945b}));ground.rotation.x=-Math.PI/2;ground.position.y=-.08;scene.add(ground);
-  const road=new THREE.Mesh(new THREE.PlaneGeometry(11,300),new THREE.MeshStandardMaterial({color:0x34383c,roughness:1}));road.rotation.x=-Math.PI/2;road.position.y=0;scene.add(road);
+  scene.add(new THREE.HemisphereLight(0xe8f5ff,0x526b3f,1.35));
+  const sun=new THREE.DirectionalLight(0xfff1d6,1.25);sun.position.set(-8,16,8);scene.add(sun);
+  const ground=new THREE.Mesh(new THREE.PlaneGeometry(300,300),new THREE.MeshStandardMaterial({color:0x527d43,roughness:1}));ground.rotation.x=-Math.PI/2;ground.position.y=-.08;scene.add(ground);
+  const road=new THREE.Mesh(new THREE.PlaneGeometry(11,300),new THREE.MeshStandardMaterial({color:0x30343a,roughness:1}));road.rotation.x=-Math.PI/2;road.position.y=0;scene.add(road);
   const edgeMat=new THREE.MeshStandardMaterial({color:0xe8dfc7});
   [-5.15,5.15].forEach(xp=>{const m=new THREE.Mesh(new THREE.BoxGeometry(.12,.025,300),edgeMat);m.position.set(xp,.025,0);scene.add(m)});
-  const lineMat=new THREE.MeshStandardMaterial({color:0xf4e6a8});
+  const lineMat=new THREE.MeshStandardMaterial({color:0xf5f0d8,roughness:1});
   for(let z=-140;z<15;z+=10){const m=new THREE.Mesh(new THREE.BoxGeometry(.13,.03,4.5),lineMat);m.position.set(0,.035,z);scene.add(m);roadMarks.push(m)}
-  const trunkMat=new THREE.MeshStandardMaterial({color:0x65452b}),leafMat=new THREE.MeshStandardMaterial({color:0x286341});
-  for(let i=0;i<34;i++){for(const side of [-1,1]){const z=-145+i*5.3+(i%3)*1.1,xp=side*(8.5+(i%4)*1.3);
-   const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.12,.18,1.6,6),trunkMat);trunk.position.set(xp,.8,z);scene.add(trunk);
-   const crown=new THREE.Mesh(new THREE.ConeGeometry(1.05,2.6,7),leafMat);crown.position.set(xp,2.65,z);scene.add(crown);world.push(trunk,crown);
-  }}
-
-   // Mandhari ya ziada: vilima vya mbali, nyumba za pembezoni na alama za barabarani.
-   const hillMat=new THREE.MeshStandardMaterial({color:0x789b63,roughness:1});
-   for(let i=0;i<9;i++){
-    const hill=new THREE.Mesh(new THREE.ConeGeometry(10+(i%3)*3,9+(i%4)*2,7),hillMat);
-    hill.position.set((i%2?1:-1)*(27+(i%3)*7),3.8,-105+i*24);scene.add(hill);
-   }
-   const houseWall=new THREE.MeshStandardMaterial({color:0xd8c39a,roughness:1});
-   const roofMat=new THREE.MeshStandardMaterial({color:0x9b4935,roughness:1});
-   const railMat=new THREE.MeshStandardMaterial({color:0xb8c1c5,metalness:.35,roughness:.7});
-   for(let i=0;i<13;i++){
-    for(const side of [-1,1]){
-     const z=-138+i*12;
-     if(i%2===0){
-      const house=new THREE.Group();
-      const body=new THREE.Mesh(new THREE.BoxGeometry(3.2,2.1,3.1),houseWall);body.position.y=1.05;house.add(body);
-      const roof=new THREE.Mesh(new THREE.ConeGeometry(2.55,1.35,4),roofMat);roof.rotation.y=Math.PI/4;roof.position.y=2.65;house.add(roof);
-      const door=new THREE.Mesh(new THREE.BoxGeometry(.55,1.15,.08),new THREE.MeshStandardMaterial({color:0x65452b}));door.position.set(0,.58,1.59);house.add(door);
-      house.position.set(side*(13+(i%3)*1.8),0,z);scene.add(house);world.push(house);
-     }
-     const post=new THREE.Mesh(new THREE.BoxGeometry(.12,.75,.14),railMat);post.position.set(side*6.15,.38,z);scene.add(post);world.push(post);
-     if(i%2===0){const rail=new THREE.Mesh(new THREE.BoxGeometry(.12,.13,12),railMat);rail.position.set(side*6.15,.65,z-5.5);scene.add(rail);world.push(rail)}
-    }
-   }
-   // Alama za barabarani zenye maandishi yanayoonekana.
-   const signMat=new THREE.MeshStandardMaterial({color:0x176b45});
+  // Mazingira ya Tanzania: miti ya kijani, minazi, vilima, nyumba na alama.
+  const trunkMat=new THREE.MeshStandardMaterial({color:0x76502d,roughness:1});
+  const leafMats=[0x286b3d,0x39834a,0x4b914c,0x26734b].map(c=>new THREE.MeshStandardMaterial({color:c,roughness:1}));
+  for(let i=0;i<38;i++){
    for(const side of [-1,1]){
-    const pole=new THREE.Mesh(new THREE.CylinderGeometry(.07,.09,3.2,8),railMat);pole.position.set(side*7.1,1.6,-75);scene.add(pole);world.push(pole);
-    const board=new THREE.Mesh(new THREE.BoxGeometry(2.2,1,.14),signMat);board.position.set(side*7.1,2.9,-75);scene.add(board);world.push(board);
-   }
-   // Magari ya barabarani: magari madogo, daladala na lori.
-   const traffic=[];
-   const trafficColors=[0xe5e9ed,0xc83d32,0x1976a8,0xf0b323,0x28734a,0x555d68];
-   function makeTraffic(kind,color,x,z){
-    const g=new THREE.Group(),paint=new THREE.MeshStandardMaterial({color,metalness:.22,roughness:.48});
-    const glass=new THREE.MeshStandardMaterial({color:0x18394e,metalness:.2,roughness:.25});
-    const tireMat=new THREE.MeshStandardMaterial({color:0x111315,roughness:1});
-    const isTruck=kind==="truck",isBus=kind==="bus";
-    const length=isTruck?5.5:isBus?4.8:3.4,width=isTruck?2.15:1.85,height=isTruck?2.25:isBus?2.5:1.35;
-    const base=new THREE.Mesh(new THREE.BoxGeometry(width,height,length),paint);base.position.y=height*.62;g.add(base);
-    const cab=new THREE.Mesh(new THREE.BoxGeometry(width*.88,height*.48,length*.34),isTruck?glass:paint);cab.position.set(0,height*1.18,length*.22);g.add(cab);
-    if(!isTruck){
-     const win=new THREE.Mesh(new THREE.BoxGeometry(width*.91,height*.30,length*.12),glass);win.position.set(0,height*.96,length*.43);g.add(win);
-     if(isBus){for(let n=-1;n<=1;n++){const w=new THREE.Mesh(new THREE.BoxGeometry(width*.035,height*.30,.48),glass);w.position.set(n*.55,height*.97,-.45);g.add(w)}}
-    }else{
-     const cargo=new THREE.Mesh(new THREE.BoxGeometry(width*.96,1.35,length*.60),new THREE.MeshStandardMaterial({color:0xd6d9dc}));cargo.position.set(0,1.75,-length*.12);g.add(cargo);
+    const z=-155+i*5.1+(i%3)*.7, xp=side*(8.3+(i%4)*1.25);
+    const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.10,.17,1.75,7),trunkMat);trunk.position.set(xp,.87,z);scene.add(trunk);
+    const crown=new THREE.Mesh(new THREE.SphereGeometry(1,9,7),leafMats[i%leafMats.length]);crown.scale.set(1.0,1.35,1.0);crown.position.set(xp,2.25,z);scene.add(crown);world.push(trunk,crown);
+    if(i%4===0){
+     const palm=new THREE.Group();
+     const stem=new THREE.Mesh(new THREE.CylinderGeometry(.10,.15,3.1,7),trunkMat);stem.position.y=1.55;palm.add(stem);
+     for(let f=0;f<7;f++){const frond=new THREE.Mesh(new THREE.BoxGeometry(.18,.08,2.2),leafMats[(i+f)%leafMats.length]);frond.position.set(Math.sin(f*Math.PI/3.5)*.85,3.08,Math.cos(f*Math.PI/3.5)*.85);frond.rotation.y=f*Math.PI/3.5;frond.rotation.x=-.22;palm.add(frond)}
+     palm.position.set(xp+side*.9,0,z-1.8);scene.add(palm);world.push(palm);
     }
-    for(const side of [-1,1])for(const zz of [-length*.32,length*.32]){
-     const wheel=new THREE.Mesh(new THREE.CylinderGeometry(.38,.38,.22,16),tireMat);wheel.rotation.z=Math.PI/2;wheel.position.set(side*(width*.52),.38,zz);g.add(wheel);
+   }
+  }
+  // Vilima vya kijani na udongo wa asili, si vilele vyeupe.
+  const hillMat1=new THREE.MeshStandardMaterial({color:0x668653,roughness:1});
+  const hillMat2=new THREE.MeshStandardMaterial({color:0x8a8b55,roughness:1});
+  for(let i=0;i<12;i++){
+   const hill=new THREE.Mesh(new THREE.SphereGeometry(1,12,8),i%2?hillMat1:hillMat2);
+   hill.scale.set(13+(i%3)*4,5+(i%4)*1.4,18+(i%3)*5);
+   hill.position.set((i%2?1:-1)*(25+(i%4)*5),1.5,-165+i*23);scene.add(hill);
+  }
+  const wallMats=[0xd9c59a,0xd5d0bd,0xc98d62,0xb9c9b2].map(c=>new THREE.MeshStandardMaterial({color:c,roughness:1}));
+  const roofMats=[0x984b37,0x6b4540,0x777d80].map(c=>new THREE.MeshStandardMaterial({color:c,roughness:1}));
+  const railMat=new THREE.MeshStandardMaterial({color:0x9da9ad,metalness:.25,roughness:.75});
+  for(let i=0;i<15;i++){
+   for(const side of [-1,1]){
+    const z=-145+i*11.5;
+    if(i%2===0){
+     const house=new THREE.Group();
+     const body=new THREE.Mesh(new THREE.BoxGeometry(3.3,2.05,3.2),wallMats[i%wallMats.length]);body.position.y=1.03;house.add(body);
+     const roof=new THREE.Mesh(new THREE.ConeGeometry(2.55,1.35,4),roofMats[i%roofMats.length]);roof.rotation.y=Math.PI/4;roof.position.y=2.72;house.add(roof);
+     const door=new THREE.Mesh(new THREE.BoxGeometry(.55,1.1,.08),new THREE.MeshStandardMaterial({color:0x60402b}));door.position.set(0,.55,1.64);house.add(door);
+     for(const wx of [-.95,.95]){const win=new THREE.Mesh(new THREE.BoxGeometry(.58,.58,.07),new THREE.MeshStandardMaterial({color:0x6f9eaa,metalness:.1,roughness:.3}));win.position.set(wx,1.25,1.64);house.add(win)}
+     house.position.set(side*(14+(i%3)*1.8),0,z);scene.add(house);world.push(house);
     }
-    const lamps=new THREE.MeshStandardMaterial({color:0xfff0bd,emissive:0x554020});
-    for(const side of [-1,1]){const lamp=new THREE.Mesh(new THREE.BoxGeometry(.28,.18,.08),lamps);lamp.position.set(side*width*.32,.62,length*.505);g.add(lamp)}
-    g.position.set(x,0,z);scene.add(g);traffic.push({group:g,kind,speed:isTruck?.65:isBus?.9:1.15,origin:z});
+    const post=new THREE.Mesh(new THREE.BoxGeometry(.10,.68,.12),railMat);post.position.set(side*6.25,.34,z);scene.add(post);world.push(post);
+    if(i%2===0){const rail=new THREE.Mesh(new THREE.BoxGeometry(.10,.12,11.5),railMat);rail.position.set(side*6.25,.61,z-5.4);scene.add(rail);world.push(rail)}
    }
-   for(let i=0;i<8;i++){
-    const lane=i%2===0?2.55:-2.55;
-    const kind=i%4===0?"truck":i%3===0?"bus":"car";
-    makeTraffic(kind,trafficColors[i%trafficColors.length],lane,-125+i*19);
+  }
+  // Mabango ya kijani ya safari.
+  const signGreen=new THREE.MeshStandardMaterial({color:0x176b45,roughness:.8});
+  const signPole=new THREE.Mesh(new THREE.CylinderGeometry(.055,.07,3.1,8),railMat);
+  for(const side of [-1,1]){
+   const pole=signPole.clone();pole.position.set(side*7.6,1.55,-82);scene.add(pole);world.push(pole);
+   const board=new THREE.Mesh(new THREE.BoxGeometry(2.6,.95,.16),signGreen);board.position.set(side*7.6,2.8,-82);scene.add(board);world.push(board);
+  }
+  // Magari yenye vioo, matairi na taa; magari hutembea pande zote mbili.
+  const traffic=[];
+  const trafficColors=[0xe6e8e4,0xb9362e,0x1c6c9a,0xe9ad24,0x26734a,0x535b64,0xeeeeee];
+  function makeTraffic(kind,color,x,z){
+   const g=new THREE.Group();
+   const paint=new THREE.MeshStandardMaterial({color,metalness:.16,roughness:.52});
+   const glass=new THREE.MeshStandardMaterial({color:0x17394b,metalness:.18,roughness:.22});
+   const dark=new THREE.MeshStandardMaterial({color:0x17191c,roughness:1});
+   const chrome=new THREE.MeshStandardMaterial({color:0xb9c2c8,metalness:.7,roughness:.28});
+   const isTruck=kind==='truck',isBus=kind==='bus';
+   const width=isTruck?2.25:isBus?2.0:1.82,length=isTruck?6.0:isBus?5.2:3.8,height=isTruck?1.5:isBus?2.0:1.05;
+   const body=new THREE.Mesh(new THREE.BoxGeometry(width,height,length),paint);body.position.y=height*.72;g.add(body);
+   if(isTruck){
+    const cargo=new THREE.Mesh(new THREE.BoxGeometry(width*.94,1.55,length*.56),new THREE.MeshStandardMaterial({color:0xd2d4d2,roughness:.85}));cargo.position.set(0,height*.72+1.35,-length*.13);g.add(cargo);
+    const cab=new THREE.Mesh(new THREE.BoxGeometry(width*.92,1.35,length*.34),paint);cab.position.set(0,height*.72+.9,length*.34);g.add(cab);
+    const wind=new THREE.Mesh(new THREE.BoxGeometry(width*.78,.72,.08),glass);wind.position.set(0,height*.72+1.12,length*.515);g.add(wind);
+   }else{
+    const cabin=new THREE.Mesh(new THREE.BoxGeometry(width*.82,height*.78,length*.48),paint);cabin.position.set(0,height*1.28,-length*.02);g.add(cabin);
+    const frontWin=new THREE.Mesh(new THREE.BoxGeometry(width*.72,height*.42,.07),glass);frontWin.position.set(0,height*1.35,length*.225);g.add(frontWin);
+    const rearWin=new THREE.Mesh(new THREE.BoxGeometry(width*.72,height*.35,.07),glass);rearWin.position.set(0,height*1.32,-length*.265);g.add(rearWin);
+    for(const side of [-1,1])for(let n=0;n<(isBus?4:2);n++){
+     const wx=new THREE.Mesh(new THREE.BoxGeometry(.055,height*.34,isBus?.62:.48),glass);wx.position.set(side*(width*.415),height*1.3,(n-(isBus?1.5:.5))*(isBus?.88:1.0));g.add(wx);
+    }
    }
+   // Bumpers na taa za mbele/nyuma.
+   const bumper=new THREE.Mesh(new THREE.BoxGeometry(width*1.02,.18,.16),chrome);bumper.position.set(0,.42,length*.51);g.add(bumper);
+   for(const side of [-1,1]){
+    const head=new THREE.Mesh(new THREE.BoxGeometry(.28,.18,.09),new THREE.MeshBasicMaterial({color:0xfff0c6}));head.position.set(side*width*.32,.72,length*.515);g.add(head);
+    const tail=new THREE.Mesh(new THREE.BoxGeometry(.22,.18,.09),new THREE.MeshBasicMaterial({color:0xd92323}));tail.position.set(side*width*.32,.72,-length*.515);g.add(tail);
+    for(const zz of [-length*.32,length*.32]){
+     const wheel=new THREE.Mesh(new THREE.CylinderGeometry(.36,.36,.22,18),dark);wheel.rotation.z=Math.PI/2;wheel.position.set(side*(width*.51),.36,zz);g.add(wheel);
+     const hub=new THREE.Mesh(new THREE.CylinderGeometry(.17,.17,.235,16),chrome);hub.rotation.z=Math.PI/2;hub.position.set(side*(width*.51),.36,zz);g.add(hub);
+    }
+   }
+   g.position.set(x,0,z);scene.add(g);traffic.push({group:g,kind,speed:isTruck?.55:isBus?.78:1.05,dir:x>0?1:-1});
+  }
+  for(let i=0;i<9;i++){
+   const lane=i%2===0?2.55:-2.55;
+   const kind=i%5===0?'truck':i%3===0?'bus':'car';
+   makeTraffic(kind,trafficColors[i%trafficColors.length],lane,-145+i*20);
+  }
 
   const loader=new THREE.GLTFLoader(),xhr=new XMLHttpRequest();
   xhr.open("GET","mtangi_bus.glb",true);xhr.responseType="arraybuffer";
@@ -212,7 +238,7 @@ function init3D(){
      // Bumper ya mbele yenye rangi ya machungwa.
      const bumper=new THREE.Mesh(new THREE.BoxGeometry(W*.82,H*.055,.12),orange);bumper.position.set(0,-H*.40,L*.505);accessory.add(bumper);
      bus.userData.wheels=wheels;bus.position.z=2.1;scene.add(bus);
-     msg.innerHTML="Basi limeboreshwa! Magurudumu, rimu, taa, vioo na nembo vimeongezwa.";
+     msg.innerHTML="Karibu MTANGI EXPRESS! Mandhari, magari ya barabarani na basi vimepakiwa.";
      setTimeout(()=>{msg.style.display="none"},4000);
     },err=>{msg.textContent="Kosa la modeli: "+(err.message||err);fallback.style.display="block";fallbackSize()});
    }else{msg.textContent="Faili mtangi_bus.glb halijapatikana.";fallback.style.display="block";fallbackSize()}
@@ -227,10 +253,10 @@ function init3D(){
    }
    roadMarks.forEach(m=>{m.position.z+=s.v*.018*(s.gear==="R"?-1:1);if(m.position.z>12)m.position.z=-140;if(m.position.z< -150)m.position.z=10});
    traffic.forEach((item,i)=>{
-    const direction=(i%2===0)?1:-1;
-    item.group.position.z+=s.v*.018*(s.gear==="R"?-1:1)*item.speed*direction;
-    if(item.group.position.z>18)item.group.position.z=-145-(i%3)*12;
-    if(item.group.position.z< -165)item.group.position.z=12+(i%3)*10;
+    const travel=s.v*.018*(s.gear==="R"?-1:1)*item.speed*item.dir;
+    item.group.position.z+=travel;
+    if(item.group.position.z>18)item.group.position.z=-155-(i%4)*13;
+    if(item.group.position.z< -175)item.group.position.z=12+(i%4)*12;
    });
    world.forEach(o=>{o.position.z+=s.v*.018*(s.gear==="R"?-1:1);if(o.position.z>15)o.position.z=-160;if(o.position.z< -165)o.position.z=10});
    if(cameraMode==="outside"){
