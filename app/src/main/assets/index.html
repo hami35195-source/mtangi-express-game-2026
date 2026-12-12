@@ -30,7 +30,7 @@ button{background:#2b4057;color:#fff;touch-action:none}button:active,button.acti
 .pedalplate{width:34px;height:39px;border-radius:7px 7px 11px 11px;border:3px solid #d4dbe2;background:repeating-linear-gradient(135deg,#596675 0 4px,#26384a 4px 8px);transform:perspective(45px) rotateX(12deg);box-shadow:0 3px 4px #0008}
 #gas{background:var(--gold);color:#151515}#brake{background:var(--red)}
 #gas .pedalplate{background:repeating-linear-gradient(135deg,#ffcf68 0 4px,#bd6e00 4px 8px);border-color:#fff0cf}
-.subrow{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-top:7px}.subrow button{min-height:40px;font-size:12px}#start{background:#176b45}
+.subrow{display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:6px;margin-top:7px}.subrow button{min-height:40px;font-size:11px}#start{background:#176b45}#cameraBtn{background:#52647a}
 .note{text-align:center;color:#aeb9c7;font-size:10px;margin-top:6px}
 @media(max-height:650px){header{min-height:50px;padding:5px 10px}#panel{padding:5px 8px calc(5px + env(safe-area-inset-bottom))}.stats{margin-bottom:5px}.controls button,.controls select{min-height:43px}.subrow{margin-top:5px}.subrow button{min-height:34px}}
 </style>
@@ -50,10 +50,9 @@ button{background:#2b4057;color:#fff;touch-action:none}button:active,button.acti
  <button id="gas" class="pedal"><span class="pedalplate"></span><span>GESI</span></button>
  <button id="brake" class="pedal"><span class="pedalplate"></span><span>BREKI</span></button>
  </div>
-<div class="subrow"><button id="start">ONDOA / ANZA</button><button id="horn">HONI 🔊</button><button id="reset">ANZA UPYA</button></div>
-<div class="note">Shikilia GESI au BREKI. Gusa na kokota usukani. Shikilia pedali za GESI au BREKI.</div>
+<div class="subrow"><button id="start">ONDOA / ANZA</button><button id="horn">HONI 🔊</button><button id="cameraBtn">KAMERA NJE</button><button id="reset">ANZA UPYA</button></div>
+<div class="note">Shikilia GESI au BREKI. Gusa na kokota usukani. KAMERA hubadilisha mwonekano wa dereva/nje.</div>
 </section></div>
-
 <script src="https://cdn.jsdelivr.net/npm/three@0.146.0/build/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.146.0/examples/js/loaders/GLTFLoader.js"></script>
 <script>
@@ -61,7 +60,7 @@ button{background:#2b4057;color:#fff;touch-action:none}button:active,button.acti
 const $=id=>document.getElementById(id);
 const s={on:false,gear:"N",v:0,km:0,gas:false,brake:false,L:false,R:false,steer:0,last:0};
 const msg=$("message");
-let threeReady=false, renderer,scene,camera,bus=null,roadMarks=[],world=[];
+let renderer,scene,camera,bus=null,roadMarks=[],world=[],cameraMode="outside";
 const fallback=$("fallback"),fx=fallback.getContext("2d");
 function fallbackSize(){const r=fallback.getBoundingClientRect(),d=Math.min(devicePixelRatio||1,2);fallback.width=r.width*d;fallback.height=r.height*d;fx.setTransform(d,0,0,d,0,0)}
 function fallbackDraw(){
@@ -77,8 +76,7 @@ function fallbackDraw(){
  fx.fillStyle="#111";fx.fillRect(-49,-42,13,39);fx.fillRect(36,-42,13,39);fx.fillRect(-49,16,13,35);fx.fillRect(36,16,13,35);
  fx.fillStyle="#e8e9e8";fx.strokeStyle="#fff";fx.lineWidth=2;fx.beginPath();fx.roundRect(-43,-94,86,150,12);fx.fill();fx.stroke();
  fx.fillStyle="#153247";fx.fillRect(-35,-54,70,35);fx.fillStyle="#18394e";for(let yy=-12;yy<28;yy+=20)fx.fillRect(-34,yy,68,15);
- fx.fillStyle="#303b45";fx.fillRect(-24,34,48,12);fx.fillStyle="#fff";fx.font="bold 9px Arial";fx.textAlign="center";fx.fillText("MTANGI",0,43);
- fx.fillStyle="#ff9d00";fx.fillRect(-42,29,84,4);fx.restore();
+ fx.fillStyle="#303b45";fx.fillRect(-24,34,48,12);fx.fillStyle="#ff9d00";fx.fillRect(-42,29,84,4);fx.fillStyle="#fff";fx.font="bold 9px Arial";fx.textAlign="center";fx.fillText("MTANGI EXPRESS",0,43);fx.restore();
 }
 function init3D(){
  const canvas=$("three");
@@ -96,114 +94,111 @@ function init3D(){
   [-5.15,5.15].forEach(xp=>{const m=new THREE.Mesh(new THREE.BoxGeometry(.12,.025,300),edgeMat);m.position.set(xp,.025,0);scene.add(m)});
   const lineMat=new THREE.MeshStandardMaterial({color:0xf4e6a8});
   for(let z=-140;z<15;z+=10){const m=new THREE.Mesh(new THREE.BoxGeometry(.13,.03,4.5),lineMat);m.position.set(0,.035,z);scene.add(m);roadMarks.push(m)}
-  // Roadside low-poly trees
   const trunkMat=new THREE.MeshStandardMaterial({color:0x65452b}),leafMat=new THREE.MeshStandardMaterial({color:0x286341});
   for(let i=0;i<34;i++){for(const side of [-1,1]){const z=-145+i*5.3+(i%3)*1.1,xp=side*(8.5+(i%4)*1.3);
    const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.12,.18,1.6,6),trunkMat);trunk.position.set(xp,.8,z);scene.add(trunk);
    const crown=new THREE.Mesh(new THREE.ConeGeometry(1.05,2.6,7),leafMat);crown.position.set(xp,2.65,z);scene.add(crown);world.push(trunk,crown);
   }}
-  // Pakia modeli ya GLB kutoka assets; njia hii inafanya kazi ndani ya Android WebView.
-  const loader=new THREE.GLTFLoader();
-  const xhr=new XMLHttpRequest();
+  const loader=new THREE.GLTFLoader(),xhr=new XMLHttpRequest();
   xhr.open("GET","mtangi_bus.glb",true);xhr.responseType="arraybuffer";
   xhr.onload=function(){
-   if(xhr.status===200 || xhr.status===0){
+   if(xhr.status===200||xhr.status===0){
     loader.parse(xhr.response,"",g=>{
      bus=g.scene;
      const box=new THREE.Box3().setFromObject(bus),size=new THREE.Vector3();box.getSize(size);
      const center=new THREE.Vector3();box.getCenter(center);bus.position.sub(center);
-     const maxDim=Math.max(size.x,size.y,size.z)||1,scale=5.2/maxDim;bus.scale.setScalar(scale);
-     bus.rotation.y=Math.PI;
-     const scaledW=size.x*scale,scaledH=size.y*scale,scaledL=size.z*scale;
+     const maxDim=Math.max(size.x,size.y,size.z)||1,scale=5.2/maxDim;bus.scale.setScalar(scale);bus.rotation.y=Math.PI;
+     const W=size.x*scale,H=size.y*scale,L=size.z*scale;
      const b2=new THREE.Box3().setFromObject(bus);bus.position.y-=b2.min.y;
-
-     // Vifaa vya ziada: matairi yanayozunguka, vioo na taa.
      const accessory=new THREE.Group();bus.add(accessory);
-     const rubber=new THREE.MeshStandardMaterial({color:0x151719,roughness:.95});
-     const hubmat=new THREE.MeshStandardMaterial({color:0xb8c0c7,metalness:.65,roughness:.35});
+     // Magurudumu manne: radius, upana na nafasi huhesabiwa baada ya scaling.
+     const wheelR=Math.max(.19,Math.min(H*.145,L*.095));
+     const wheelW=Math.max(.18,W*.13);
+     const rubber=new THREE.MeshStandardMaterial({color:0x111315,roughness:.98});
+     const rim=new THREE.MeshStandardMaterial({color:0xc6cbd0,metalness:.72,roughness:.28});
+     const darkRim=new THREE.MeshStandardMaterial({color:0x343b43,metalness:.55,roughness:.4});
      const wheels=[];
-     const wr=Math.max(.15,scaledH*.105), wheelGeo=new THREE.CylinderGeometry(wr,wr,Math.max(.10,scaledW*.105),24);
-     // Model origin is at the bus centre: place all four tyres beside the lower body, touching the road.
-     for(const x of [-1,1])for(const z of [-1,1]){
-      const wheel=new THREE.Mesh(wheelGeo,rubber);wheel.rotation.z=Math.PI/2;
-      wheel.position.set(x*(scaledW*.49+wr*.28),-scaledH*.5+wr, z*scaledL*.31);accessory.add(wheel);wheels.push(wheel);
-      const hub=new THREE.Mesh(new THREE.CylinderGeometry(wr*.48,wr*.48,Math.max(.11,scaledW*.11),20),hubmat);
-      hub.rotation.z=Math.PI/2;hub.position.copy(wheel.position);hub.position.x+=x*.012;accessory.add(hub);wheels.push(hub);
+     for(const side of [-1,1]){
+      for(const axle of [-1,1]){
+       const wheel=new THREE.Group();
+       const tire=new THREE.Mesh(new THREE.CylinderGeometry(wheelR,wheelR,wheelW,32),rubber);tire.rotation.z=Math.PI/2;wheel.add(tire);
+       const outer=new THREE.Mesh(new THREE.CylinderGeometry(wheelR*.60,wheelR*.60,wheelW*1.04,28),rim);outer.rotation.z=Math.PI/2;outer.position.x=side*wheelW*.08;wheel.add(outer);
+       const cap=new THREE.Mesh(new THREE.CylinderGeometry(wheelR*.30,wheelR*.30,wheelW*1.08,20),darkRim);cap.rotation.z=Math.PI/2;cap.position.x=side*wheelW*.10;wheel.add(cap);
+       wheel.position.set(side*(W*.43+wheelR*.52),-H*.5+wheelR,axle*L*.31);
+       accessory.add(wheel);wheels.push(wheel);
+      }
      }
-     // Side branding and orange waist stripe, attached to the coach body.
-     const stripeMat=new THREE.MeshStandardMaterial({color:0xff9d00,roughness:.55});
-     for(const x of [-1,1]){
-      const stripe=new THREE.Mesh(new THREE.BoxGeometry(.025,scaledH*.035,scaledL*.82),stripeMat);
-      stripe.position.set(x*(scaledW*.505),-scaledH*.12,0);accessory.add(stripe);
+     // Michoro ya rangi ya machungwa na nyeusi, pamoja na nembo za pembeni.
+     const orange=new THREE.MeshStandardMaterial({color:0xff9d00,roughness:.5});
+     const black=new THREE.MeshStandardMaterial({color:0x101827,roughness:.65});
+     for(const side of [-1,1]){
+      const stripe=new THREE.Mesh(new THREE.BoxGeometry(.035,H*.045,L*.78),orange);stripe.position.set(side*(W*.505),-H*.16,0);accessory.add(stripe);
+      const lower=new THREE.Mesh(new THREE.BoxGeometry(.025,H*.11,L*.58),black);lower.position.set(side*(W*.507),-H*.30,0);accessory.add(lower);
       const signCanvas=document.createElement("canvas");signCanvas.width=1024;signCanvas.height=256;
-      const ctx=signCanvas.getContext("2d");ctx.fillStyle="#101827";ctx.fillRect(0,0,1024,256);
-      ctx.fillStyle="#ff9d00";ctx.font="900 112px Arial";ctx.textAlign="center";ctx.fillText("MTANGI EXPRESS",512,158);
-      const signTex=new THREE.CanvasTexture(signCanvas);signTex.colorSpace=THREE.SRGBColorSpace;
-      const sign=new THREE.Mesh(new THREE.PlaneGeometry(scaledL*.58,scaledH*.20),new THREE.MeshBasicMaterial({map:signTex,side:THREE.DoubleSide,transparent:false}));
-      sign.rotation.y=x>0?Math.PI/2:-Math.PI/2;
-      sign.position.set(x*(scaledW*.512),scaledH*.30,0);accessory.add(sign);
+      const ctx=signCanvas.getContext("2d");ctx.fillStyle="#101827";ctx.fillRect(0,0,1024,256);ctx.fillStyle="#ff9d00";ctx.font="900 112px Arial";ctx.textAlign="center";ctx.fillText("MTANGI EXPRESS",512,158);
+      const tex=new THREE.CanvasTexture(signCanvas);tex.colorSpace=THREE.SRGBColorSpace;
+      const sign=new THREE.Mesh(new THREE.PlaneGeometry(L*.60,H*.18),new THREE.MeshBasicMaterial({map:tex,side:THREE.DoubleSide}));
+      sign.rotation.y=side>0?Math.PI/2:-Math.PI/2;sign.position.set(side*(W*.512),H*.20,0);accessory.add(sign);
      }
-     const mirrorMat=new THREE.MeshStandardMaterial({color:0x202a32,metalness:.35,roughness:.4});
-     for(const x of [-1,1]){
-      const arm=new THREE.Mesh(new THREE.BoxGeometry(.055,.055,scaledL*.10),mirrorMat);
-      arm.position.set(x*scaledW*.49,scaledH*.68,scaledL*.29);accessory.add(arm);
-      const mirror=new THREE.Mesh(new THREE.BoxGeometry(.16,.25,.12),hubmat);
-      mirror.position.set(x*scaledW*.52,scaledH*.69,scaledL*.24);accessory.add(mirror);
+     // Taa za mbele/nyuma na vioo vya pembeni.
+     const mirrorMat=new THREE.MeshStandardMaterial({color:0x202a32,metalness:.4,roughness:.35});
+     const glassMat=new THREE.MeshStandardMaterial({color:0x8ec8dc,metalness:.25,roughness:.2});
+     for(const side of [-1,1]){
+      const arm=new THREE.Mesh(new THREE.BoxGeometry(.06,.06,L*.10),mirrorMat);arm.position.set(side*W*.49,H*.66,L*.28);accessory.add(arm);
+      const mirror=new THREE.Mesh(new THREE.BoxGeometry(.17,.25,.13),glassMat);mirror.position.set(side*W*.53,H*.68,L*.23);accessory.add(mirror);
+      const head=new THREE.Mesh(new THREE.BoxGeometry(W*.12,H*.06,.07),new THREE.MeshBasicMaterial({color:0xfff1bd}));head.position.set(side*W*.29,H*.20,L*.505);accessory.add(head);
+      const tail=new THREE.Mesh(new THREE.BoxGeometry(W*.12,H*.06,.07),new THREE.MeshBasicMaterial({color:0xff2020}));tail.position.set(side*W*.29,H*.20,-L*.505);accessory.add(tail);
      }
-     const headMat=new THREE.MeshBasicMaterial({color:0xfff2c2});
-     const tailMat=new THREE.MeshBasicMaterial({color:0xff2424});
-     const lampGeo=new THREE.BoxGeometry(scaledW*.12,scaledH*.055,.055);
-     for(const x of [-1,1]){
-      const head=new THREE.Mesh(lampGeo,headMat);head.position.set(x*scaledW*.29,scaledH*.22,scaledL*.505);accessory.add(head);
-      const tail=new THREE.Mesh(lampGeo,tailMat);tail.position.set(x*scaledW*.29,scaledH*.22,-scaledL*.505);accessory.add(tail);
-      const beam=new THREE.SpotLight(0xffefc2,1.5,32,Math.PI/7,.5,1.5);beam.position.set(x*scaledW*.29,scaledH*.23,scaledL*.49);beam.target.position.set(x*scaledW*.29,scaledH*.15,scaledL*1.8);accessory.add(beam,beam.target);
-     }
-     bus.userData.wheels=wheels;bus.position.z=2.1;scene.add(bus);threeReady=true;
-     msg.innerHTML="Basi la 3D limepakiwa! Taa, vioo na matairi vimeongezwa.";
-     setTimeout(()=>{if(msg)msg.style.display="none"},3500);
-    },err=>{console.warn("GLB parse failed",err);msg.textContent="Kosa la modeli: "+(err.message||err);fallback.style.display="block";fallbackSize();});
-   }else{msg.textContent="Faili mtangi_bus.glb halijapatikana ndani ya assets.";fallback.style.display="block";fallbackSize();}
+     // Bumper ya mbele yenye rangi ya machungwa.
+     const bumper=new THREE.Mesh(new THREE.BoxGeometry(W*.82,H*.055,.12),orange);bumper.position.set(0,-H*.40,L*.505);accessory.add(bumper);
+     bus.userData.wheels=wheels;bus.position.z=2.1;scene.add(bus);
+     msg.innerHTML="Basi limeboreshwa! Magurudumu, rimu, taa, vioo na nembo vimeongezwa.";
+     setTimeout(()=>{msg.style.display="none"},4000);
+    },err=>{msg.textContent="Kosa la modeli: "+(err.message||err);fallback.style.display="block";fallbackSize()});
+   }else{msg.textContent="Faili mtangi_bus.glb halijapatikana.";fallback.style.display="block";fallbackSize()}
   };
-  xhr.onerror=function(){msg.textContent="Imeshindwa kusoma mtangi_bus.glb. Hakikisha ipo pamoja na index.html.";fallback.style.display="block";fallbackSize();};
-  xhr.send();
-  function render(){requestAnimationFrame(render);if(!renderer)return;const w=canvas.clientWidth,h=canvas.clientHeight;if(w&&h){const d=Math.min(devicePixelRatio||1,1.7);if(canvas.width!==Math.floor(w*d)||canvas.height!==Math.floor(h*d)){renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}}
-   if(bus){bus.position.x=s.steer*1.45;bus.position.z=2.1;bus.rotation.z=-s.steer*.025;const ws=bus.userData.wheels||[];ws.forEach(w=>{w.rotation.x+=s.v*.012})}
-   roadMarks.forEach(m=>{m.position.z+=s.v*.018;if(m.position.z>12)m.position.z=-140});
-   world.forEach(o=>{o.position.z+=s.v*.018;if(o.position.z>15)o.position.z=-160});
-   camera.position.x+=(s.steer*.9-camera.position.x)*.04;camera.lookAt(s.steer*.45,1.1,-7);
+  xhr.onerror=()=>{msg.textContent="Imeshindwa kusoma mtangi_bus.glb.";fallback.style.display="block";fallbackSize()};xhr.send();
+  function render(){
+   requestAnimationFrame(render);if(!renderer)return;
+   const w=canvas.clientWidth,h=canvas.clientHeight;if(w&&h){const d=Math.min(devicePixelRatio||1,1.7);if(canvas.width!==Math.floor(w*d)||canvas.height!==Math.floor(h*d)){renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}}
+   if(bus){
+    bus.position.x=s.steer*1.45;bus.position.z=2.1;bus.rotation.z=-s.steer*.025;
+    (bus.userData.wheels||[]).forEach(wheel=>{wheel.rotation.x-=s.v*.018*(s.gear==="R"?-1:1)});
+   }
+   roadMarks.forEach(m=>{m.position.z+=s.v*.018*(s.gear==="R"?-1:1);if(m.position.z>12)m.position.z=-140;if(m.position.z< -150)m.position.z=10});
+   world.forEach(o=>{o.position.z+=s.v*.018*(s.gear==="R"?-1:1);if(o.position.z>15)o.position.z=-160;if(o.position.z< -165)o.position.z=10});
+   if(cameraMode==="outside"){
+    camera.position.x+=(s.steer*.9-camera.position.x)*.04;camera.position.y+=(5.8-camera.position.y)*.04;camera.position.z+=(12-camera.position.z)*.04;camera.lookAt(s.steer*.45,1.1,-7);
+   }else{
+    camera.position.x+=(s.steer*.28-camera.position.x)*.08;camera.position.y+=(2.55-camera.position.y)*.08;camera.position.z+=(.15-camera.position.z)*.08;camera.lookAt(s.steer*.25,2.15,-35);
+   }
    renderer.render(scene,camera);
   }render();
  }catch(e){console.warn(e);fallback.style.display="block";canvas.style.display="none";fallbackSize();fallbackDraw()}
 }
 let engineAudio=null,engineOsc=null,engineGain=null;
-function engineStart(){try{const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;if(!engineAudio){engineAudio=new AC();engineOsc=engineAudio.createOscillator();const filter=engineAudio.createBiquadFilter();engineGain=engineAudio.createGain();engineOsc.type="sawtooth";engineOsc.frequency.value=62;filter.type="lowpass";filter.frequency.value=180;engineGain.gain.value=0;engineOsc.connect(filter);filter.connect(engineGain);engineGain.connect(engineAudio.destination);engineOsc.start();}if(engineAudio.state==="suspended")engineAudio.resume();engineGain.gain.setTargetAtTime(.035,engineAudio.currentTime,.18);}catch(e){console.warn("Engine audio",e)}}
+function engineStart(){try{const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;if(!engineAudio){engineAudio=new AC();engineOsc=engineAudio.createOscillator();const filter=engineAudio.createBiquadFilter();engineGain=engineAudio.createGain();engineOsc.type="sawtooth";engineOsc.frequency.value=62;filter.type="lowpass";filter.frequency.value=180;engineGain.gain.value=0;engineOsc.connect(filter);filter.connect(engineGain);engineGain.connect(engineAudio.destination);engineOsc.start()}if(engineAudio.state==="suspended")engineAudio.resume();engineGain.gain.setTargetAtTime(.035,engineAudio.currentTime,.18)}catch(e){}}
 function engineStop(){if(engineAudio&&engineGain)engineGain.gain.setTargetAtTime(0,engineAudio.currentTime,.12)}
 function ui(){$("speed").textContent=Math.round(s.v);$("distance").textContent=s.km.toFixed(1);$("gearLabel").textContent=s.gear;$("status").textContent=!s.on?"IMEZIMWA":s.v>1?"INAENDA":"IMESIMAMA";$("place").textContent=s.km<20?"TANGA":s.km<100?"NJIANI":"DAR ES SALAAM"}
-function loop(t){const dt=Math.min(.05,(t-s.last)/1000||0);s.last=t;
- if(s.on){if(s.brake)s.v=Math.max(0,s.v-48*dt);else if(s.gas&&(s.gear==="D"||s.gear==="R"))s.v=Math.min(s.gear==="R"?15:110,s.v+(s.gear==="R"?10:17)*dt);else s.v=Math.max(0,s.v-3.2*dt);
- if(s.gear==="N"&&s.gas)s.v=Math.max(0,s.v-8*dt);s.km=Math.max(0,s.km+s.v*dt/3600*(s.gear==="R"?-1:1));}
- else{s.v=0}
- if(engineOsc&&engineAudio&&s.on){engineOsc.frequency.setTargetAtTime(55+s.v*1.15,engineAudio.currentTime,.12)}
- const target=(s.L?-1:0)+(s.R?1:0);s.steer+=(target-s.steer)*Math.min(1,dt*5);
- if(fallback.style.display!=="none")fallbackDraw();ui();requestAnimationFrame(loop)}
+function loop(t){const dt=Math.min(.05,(t-s.last)/1000||0);s.last=t;if(s.on){if(s.brake)s.v=Math.max(0,s.v-48*dt);else if(s.gas&&(s.gear==="D"||s.gear==="R"))s.v=Math.min(s.gear==="R"?15:110,s.v+(s.gear==="R"?10:17)*dt);else s.v=Math.max(0,s.v-3.2*dt);if(s.gear==="N"&&s.gas)s.v=Math.max(0,s.v-8*dt);s.km=Math.max(0,s.km+s.v*dt/3600*(s.gear==="R"?-1:1))}else s.v=0;if(engineOsc&&engineAudio&&s.on)engineOsc.frequency.setTargetAtTime(55+s.v*1.15,engineAudio.currentTime,.12);const target=(s.L?-1:0)+(s.R?1:0);s.steer+=(target-s.steer)*Math.min(1,dt*5);if(fallback.style.display!=="none")fallbackDraw();ui();requestAnimationFrame(loop)}
 function hold(id,key){const e=$(id);e.addEventListener("pointerdown",ev=>{ev.preventDefault();s[key]=true;e.classList.add("active");if(e.setPointerCapture)e.setPointerCapture(ev.pointerId)});["pointerup","pointercancel","lostpointercapture"].forEach(v=>e.addEventListener(v,()=>{s[key]=false;e.classList.remove("active")}))}
 hold("gas","gas");hold("brake","brake");
-// Usukani wa kuguswa: gusa/kokota kushoto au kulia ili kugeuza basi.
 const steering=$("steering"),wheelrim=$("wheelrim");let steeringPointer=null;
-steering.addEventListener("pointerdown",e=>{e.preventDefault();steeringPointer=e.pointerId;steering.setPointerCapture(e.pointerId);steerFromTouch(e);});
+steering.addEventListener("pointerdown",e=>{e.preventDefault();steeringPointer=e.pointerId;steering.setPointerCapture(e.pointerId);steerFromTouch(e)});
 steering.addEventListener("pointermove",e=>{if(steeringPointer===e.pointerId)steerFromTouch(e)});
-function steerFromTouch(e){const r=steering.getBoundingClientRect(),x=(e.clientX-r.left)/r.width;const val=(x-.5)*2;s.L=val<-.12;s.R=val>.12;wheelrim.style.transform=`rotate(${Math.max(-150,Math.min(150,val*150))}deg)`;}
+function steerFromTouch(e){const r=steering.getBoundingClientRect(),x=(e.clientX-r.left)/r.width,val=(x-.5)*2;s.L=val<-.12;s.R=val>.12;wheelrim.style.transform=`rotate(${Math.max(-150,Math.min(150,val*150))}deg)`}
 function releaseSteering(){steeringPointer=null;s.L=false;s.R=false;wheelrim.style.transform="rotate(0deg)"}
 ["pointerup","pointercancel","lostpointercapture"].forEach(ev=>steering.addEventListener(ev,releaseSteering));
 $("gear").onchange=e=>{s.gear=e.target.value;ui()};
-$("start").onclick=()=>{s.on=!s.on;if(s.on)engineStart();else engineStop();$("start").textContent=s.on?"ZIMA INJINI":"ONDOA / ANZA";msg.innerHTML=s.on?"Injini imewaka. Chagua <b>D — Drive</b>, kisha shikilia GESI.":"Bonyeza <b>ONDOA / ANZA</b> kuwasha basi.";msg.style.display="block";if(s.on)setTimeout(()=>{if(s.on)msg.style.display="none"},2500);ui()};
-$("reset").onclick=()=>{s.on=false;engineStop();s.gear="N";s.v=s.km=s.steer=0;s.gas=s.brake=s.L=s.R=false;$("gear").value="N";$("start").textContent="ONDOA / ANZA";msg.style.display="block";msg.innerHTML="Bonyeza <b>ONDOA / ANZA</b>, chagua D, kisha shikilia GESI.";ui()};
+$("start").onclick=()=>{s.on=!s.on;if(s.on)engineStart();else engineStop();$("start").textContent=s.on?"ZIMA INJINI":"ONDOA / ANZA";msg.innerHTML=s.on?"Injini imewaka. Chagua D — Drive, kisha shikilia GESI.":"Bonyeza ONDOA / ANZA kuwasha basi.";msg.style.display="block";if(s.on)setTimeout(()=>{if(s.on)msg.style.display="none"},2500);ui()};
+$("reset").onclick=()=>{s.on=false;engineStop();s.gear="N";s.v=s.km=s.steer=0;s.gas=s.brake=s.L=s.R=false;$("gear").value="N";$("start").textContent="ONDOA / ANZA";msg.style.display="block";msg.textContent="Bonyeza ONDOA / ANZA, chagua D, kisha shikilia GESI.";ui()};
+$("cameraBtn").onclick=()=>{cameraMode=cameraMode==="outside"?"driver":"outside";$("cameraBtn").textContent=cameraMode==="outside"?"KAMERA NJE":"KAMERA DEREVA";msg.textContent=cameraMode==="driver"?"Mwonekano wa dereva umewashwa.":"Mwonekano wa nje umewashwa.";msg.style.display="block";setTimeout(()=>msg.style.display="none",1800)};
 $("horn").onclick=()=>{try{const A=window.AudioContext||window.webkitAudioContext,a=new A(),o=a.createOscillator(),g=a.createGain();o.type="square";o.frequency.value=420;g.gain.value=.08;o.connect(g);g.connect(a.destination);o.start();setTimeout(()=>{o.stop();a.close()},280)}catch(e){}};
 addEventListener("keydown",e=>{const k=e.key.toLowerCase();if(["arrowup","w"].includes(k)){s.gas=true;e.preventDefault()}if(["arrowdown","s"," "].includes(k)){s.brake=true;e.preventDefault()}if(["arrowleft","a"].includes(k)){s.L=true;e.preventDefault()}if(["arrowright","d"].includes(k)){s.R=true;e.preventDefault()}});
 addEventListener("keyup",e=>{const k=e.key.toLowerCase();if(["arrowup","w"].includes(k))s.gas=false;if(["arrowdown","s"," "].includes(k))s.brake=false;if(["arrowleft","a"].includes(k))s.L=false;if(["arrowright","d"].includes(k))s.R=false});
 addEventListener("resize",()=>{fallbackSize();if(renderer){const cv=$("three"),w=cv.clientWidth,h=cv.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}});
 fallbackSize();fallbackDraw();ui();requestAnimationFrame(loop);init3D();
-setTimeout(()=>{if(!window.THREE){msg.innerHTML="Mtandao haujapakia injini ya 3D. Hakikisha intaneti ipo; vitufe bado vinafanya kazi.";fallback.style.display="block";}},7000);
+setTimeout(()=>{if(!window.THREE){msg.innerHTML="Mtandao haujapakia injini ya 3D. Hakikisha intaneti ipo; vitufe bado vinafanya kazi.";fallback.style.display="block"}},7000);
 })();
 </script>
 </body></html>
