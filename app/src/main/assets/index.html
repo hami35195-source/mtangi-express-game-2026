@@ -11,8 +11,7 @@
 header{min-height:62px;padding:8px 12px;background:var(--navy);display:flex;align-items:center;justify-content:space-between;gap:8px}
 .brand{font-size:clamp(17px,4.5vw,25px);font-weight:900;color:var(--gold)}.route{font-size:11px;color:#dce5ef;margin-top:3px}.sim{font-weight:900;font-size:clamp(13px,3.5vw,19px)}
 #scene{position:relative;flex:1;min-height:150px;background:#9bc9df;overflow:hidden}
-#three,#fallback{position:absolute;inset:0;width:100%;height:100%;display:block}
-#fallback{display:none}
+#three,#fallback{position:absolute;inset:0;width:100%;height:100%;display:block}#fallback{display:none}
 .hud{position:absolute;top:10px;left:10px;right:10px;display:flex;justify-content:space-between;gap:8px;pointer-events:none;z-index:3}
 .hud span{background:#14283b;padding:10px 12px;border-radius:12px;font-weight:800;font-size:14px}
 #message{position:absolute;left:50%;top:48%;transform:translate(-50%,-50%);background:#14283bef;padding:12px 16px;border-radius:12px;text-align:center;width:min(84%,440px);font-size:14px;line-height:1.4;pointer-events:none;z-index:4}
@@ -89,54 +88,58 @@ function init3D(){
    const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.12,.18,1.6,6),trunkMat);trunk.position.set(xp,.8,z);scene.add(trunk);
    const crown=new THREE.Mesh(new THREE.ConeGeometry(1.05,2.6,7),leafMat);crown.position.set(xp,2.65,z);scene.add(crown);world.push(trunk,crown);
   }}
-  // Load local GLB placed beside index.html in app/src/main/assets/
+  // Pakia modeli ya GLB kutoka assets; njia hii inafanya kazi ndani ya Android WebView.
   const loader=new THREE.GLTFLoader();
-
-const xhr=new XMLHttpRequest();
-xhr.open("GET","mtangi_bus.glb",true);
-xhr.responseType="arraybuffer";
-
-xhr.onload=function(){
-  if(xhr.status===200 || xhr.status===0){
+  const xhr=new XMLHttpRequest();
+  xhr.open("GET","mtangi_bus.glb",true);xhr.responseType="arraybuffer";
+  xhr.onload=function(){
+   if(xhr.status===200 || xhr.status===0){
     loader.parse(xhr.response,"",g=>{
-      bus=g.scene;
-      const box=new THREE.Box3().setFromObject(bus);
-      const size=new THREE.Vector3();
-      box.getSize(size);
-      const center=new THREE.Vector3();
-      box.getCenter(center);
-      bus.position.sub(center);
+     bus=g.scene;
+     const box=new THREE.Box3().setFromObject(bus),size=new THREE.Vector3();box.getSize(size);
+     const center=new THREE.Vector3();box.getCenter(center);bus.position.sub(center);
+     const maxDim=Math.max(size.x,size.y,size.z)||1,scale=5.2/maxDim;bus.scale.setScalar(scale);
+     bus.rotation.y=Math.PI;
+     const scaledW=size.x*scale,scaledH=size.y*scale,scaledL=size.z*scale;
+     const b2=new THREE.Box3().setFromObject(bus);bus.position.y-=b2.min.y;
 
-      const maxDim=Math.max(size.x,size.y,size.z)||1;
-      const scale=5.2/maxDim;
-      bus.scale.setScalar(scale);
-      bus.rotation.y=Math.PI;
-
-      const b2=new THREE.Box3().setFromObject(bus);
-      bus.position.y-=b2.min.y;
-      bus.position.z=2.1;
-      scene.add(bus);
-
-      threeReady=true;
-      msg.innerHTML="Basi la 3D limepakiwa. Chagua gia D, kisha shikilia GESI.";
-      setTimeout(()=>{if(msg)msg.style.display="none"},3500);
-    },err=>{
-      msg.textContent="Kosa la modeli: "+err.message;
-    });
-  }else{
-    msg.textContent="Faili la basi halijapatikana. Hakikisha mtangi_bus.glb lipo ndani ya assets.";
-  }
-};
-
-xhr.onerror=function(){
-  msg.textContent="Imeshindwa kusoma faili la mtangi_bus.glb.";
-  fallback.style.display="block";
-  fallbackSize();
-};
-
-xhr.send();
+     // Vifaa vya ziada: matairi yanayozunguka, vioo na taa.
+     const accessory=new THREE.Group();bus.add(accessory);
+     const rubber=new THREE.MeshStandardMaterial({color:0x151719,roughness:.95});
+     const hubmat=new THREE.MeshStandardMaterial({color:0xb8c0c7,metalness:.65,roughness:.35});
+     const wheels=[];
+     const wr=Math.max(.22,scaledH*.145), wheelGeo=new THREE.CylinderGeometry(wr,wr,Math.max(.12,scaledW*.075),20);
+     for(const x of [-1,1])for(const z of [-1,1]){
+      const wheel=new THREE.Mesh(wheelGeo,rubber);wheel.rotation.z=Math.PI/2;
+      wheel.position.set(x*scaledW*.43,wr, z*scaledL*.31);accessory.add(wheel);wheels.push(wheel);
+      const hub=new THREE.Mesh(new THREE.CylinderGeometry(wr*.48,wr*.48,Math.max(.13,scaledW*.079),16),hubmat);
+      hub.rotation.z=Math.PI/2;hub.position.copy(wheel.position);hub.position.x+=x*.012;accessory.add(hub);wheels.push(hub);
+     }
+     const mirrorMat=new THREE.MeshStandardMaterial({color:0x202a32,metalness:.35,roughness:.4});
+     for(const x of [-1,1]){
+      const arm=new THREE.Mesh(new THREE.BoxGeometry(.055,.055,scaledL*.10),mirrorMat);
+      arm.position.set(x*scaledW*.49,scaledH*.68,scaledL*.29);accessory.add(arm);
+      const mirror=new THREE.Mesh(new THREE.BoxGeometry(.16,.25,.12),hubmat);
+      mirror.position.set(x*scaledW*.52,scaledH*.69,scaledL*.24);accessory.add(mirror);
+     }
+     const headMat=new THREE.MeshBasicMaterial({color:0xfff2c2});
+     const tailMat=new THREE.MeshBasicMaterial({color:0xff2424});
+     const lampGeo=new THREE.BoxGeometry(scaledW*.12,scaledH*.055,.055);
+     for(const x of [-1,1]){
+      const head=new THREE.Mesh(lampGeo,headMat);head.position.set(x*scaledW*.29,scaledH*.22,scaledL*.505);accessory.add(head);
+      const tail=new THREE.Mesh(lampGeo,tailMat);tail.position.set(x*scaledW*.29,scaledH*.22,-scaledL*.505);accessory.add(tail);
+      const beam=new THREE.SpotLight(0xffefc2,1.5,32,Math.PI/7,.5,1.5);beam.position.set(x*scaledW*.29,scaledH*.23,scaledL*.49);beam.target.position.set(x*scaledW*.29,scaledH*.15,scaledL*1.8);accessory.add(beam,beam.target);
+     }
+     bus.userData.wheels=wheels;bus.position.z=2.1;scene.add(bus);threeReady=true;
+     msg.innerHTML="Basi la 3D limepakiwa! Taa, vioo na matairi vimeongezwa.";
+     setTimeout(()=>{if(msg)msg.style.display="none"},3500);
+    },err=>{console.warn("GLB parse failed",err);msg.textContent="Kosa la modeli: "+(err.message||err);fallback.style.display="block";fallbackSize();});
+   }else{msg.textContent="Faili mtangi_bus.glb halijapatikana ndani ya assets.";fallback.style.display="block";fallbackSize();}
+  };
+  xhr.onerror=function(){msg.textContent="Imeshindwa kusoma mtangi_bus.glb. Hakikisha ipo pamoja na index.html.";fallback.style.display="block";fallbackSize();};
+  xhr.send();
   function render(){requestAnimationFrame(render);if(!renderer)return;const w=canvas.clientWidth,h=canvas.clientHeight;if(w&&h){const d=Math.min(devicePixelRatio||1,1.7);if(canvas.width!==Math.floor(w*d)||canvas.height!==Math.floor(h*d)){renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}}
-   if(bus){bus.position.x=s.steer*1.45;bus.position.z=2.1;bus.rotation.z=-s.steer*.025}
+   if(bus){bus.position.x=s.steer*1.45;bus.position.z=2.1;bus.rotation.z=-s.steer*.025;const ws=bus.userData.wheels||[];ws.forEach(w=>{w.rotation.x+=s.v*.012})}
    roadMarks.forEach(m=>{m.position.z+=s.v*.018;if(m.position.z>12)m.position.z=-140});
    world.forEach(o=>{o.position.z+=s.v*.018;if(o.position.z>15)o.position.z=-160});
    camera.position.x+=(s.steer*.9-camera.position.x)*.04;camera.lookAt(s.steer*.45,1.1,-7);
@@ -144,18 +147,22 @@ xhr.send();
   }render();
  }catch(e){console.warn(e);fallback.style.display="block";canvas.style.display="none";fallbackSize();fallbackDraw()}
 }
+let engineAudio=null,engineOsc=null,engineGain=null;
+function engineStart(){try{const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;if(!engineAudio){engineAudio=new AC();engineOsc=engineAudio.createOscillator();const filter=engineAudio.createBiquadFilter();engineGain=engineAudio.createGain();engineOsc.type="sawtooth";engineOsc.frequency.value=62;filter.type="lowpass";filter.frequency.value=180;engineGain.gain.value=0;engineOsc.connect(filter);filter.connect(engineGain);engineGain.connect(engineAudio.destination);engineOsc.start();}if(engineAudio.state==="suspended")engineAudio.resume();engineGain.gain.setTargetAtTime(.035,engineAudio.currentTime,.18);}catch(e){console.warn("Engine audio",e)}}
+function engineStop(){if(engineAudio&&engineGain)engineGain.gain.setTargetAtTime(0,engineAudio.currentTime,.12)}
 function ui(){$("speed").textContent=Math.round(s.v);$("distance").textContent=s.km.toFixed(1);$("gearLabel").textContent=s.gear;$("status").textContent=!s.on?"IMEZIMWA":s.v>1?"INAENDA":"IMESIMAMA";$("place").textContent=s.km<20?"TANGA":s.km<100?"NJIANI":"DAR ES SALAAM"}
 function loop(t){const dt=Math.min(.05,(t-s.last)/1000||0);s.last=t;
  if(s.on){if(s.brake)s.v=Math.max(0,s.v-48*dt);else if(s.gas&&(s.gear==="D"||s.gear==="R"))s.v=Math.min(s.gear==="R"?15:110,s.v+(s.gear==="R"?10:17)*dt);else s.v=Math.max(0,s.v-3.2*dt);
  if(s.gear==="N"&&s.gas)s.v=Math.max(0,s.v-8*dt);s.km=Math.max(0,s.km+s.v*dt/3600*(s.gear==="R"?-1:1));}
  else{s.v=0}
+ if(engineOsc&&engineAudio&&s.on){engineOsc.frequency.setTargetAtTime(55+s.v*1.15,engineAudio.currentTime,.12)}
  const target=(s.L?-1:0)+(s.R?1:0);s.steer+=(target-s.steer)*Math.min(1,dt*5);
  if(fallback.style.display!=="none")fallbackDraw();ui();requestAnimationFrame(loop)}
 function hold(id,key){const e=$(id);e.addEventListener("pointerdown",ev=>{ev.preventDefault();s[key]=true;e.classList.add("active");if(e.setPointerCapture)e.setPointerCapture(ev.pointerId)});["pointerup","pointercancel","lostpointercapture"].forEach(v=>e.addEventListener(v,()=>{s[key]=false;e.classList.remove("active")}))}
 hold("gas","gas");hold("brake","brake");hold("left","L");hold("right","R");
 $("gear").onchange=e=>{s.gear=e.target.value;ui()};
-$("start").onclick=()=>{s.on=!s.on;$("start").textContent=s.on?"ZIMA INJINI":"ONDOA / ANZA";msg.innerHTML=s.on?"Injini imewaka. Chagua <b>D — Drive</b>, kisha shikilia GESI.":"Bonyeza <b>ONDOA / ANZA</b> kuwasha basi.";msg.style.display="block";if(s.on)setTimeout(()=>{if(s.on)msg.style.display="none"},2500);ui()};
-$("reset").onclick=()=>{s.on=false;s.gear="N";s.v=s.km=s.steer=0;s.gas=s.brake=s.L=s.R=false;$("gear").value="N";$("start").textContent="ONDOA / ANZA";msg.style.display="block";msg.innerHTML="Bonyeza <b>ONDOA / ANZA</b>, chagua D, kisha shikilia GESI.";ui()};
+$("start").onclick=()=>{s.on=!s.on;if(s.on)engineStart();else engineStop();$("start").textContent=s.on?"ZIMA INJINI":"ONDOA / ANZA";msg.innerHTML=s.on?"Injini imewaka. Chagua <b>D — Drive</b>, kisha shikilia GESI.":"Bonyeza <b>ONDOA / ANZA</b> kuwasha basi.";msg.style.display="block";if(s.on)setTimeout(()=>{if(s.on)msg.style.display="none"},2500);ui()};
+$("reset").onclick=()=>{s.on=false;engineStop();s.gear="N";s.v=s.km=s.steer=0;s.gas=s.brake=s.L=s.R=false;$("gear").value="N";$("start").textContent="ONDOA / ANZA";msg.style.display="block";msg.innerHTML="Bonyeza <b>ONDOA / ANZA</b>, chagua D, kisha shikilia GESI.";ui()};
 $("horn").onclick=()=>{try{const A=window.AudioContext||window.webkitAudioContext,a=new A(),o=a.createOscillator(),g=a.createGain();o.type="square";o.frequency.value=420;g.gain.value=.08;o.connect(g);g.connect(a.destination);o.start();setTimeout(()=>{o.stop();a.close()},280)}catch(e){}};
 addEventListener("keydown",e=>{const k=e.key.toLowerCase();if(["arrowup","w"].includes(k)){s.gas=true;e.preventDefault()}if(["arrowdown","s"," "].includes(k)){s.brake=true;e.preventDefault()}if(["arrowleft","a"].includes(k)){s.L=true;e.preventDefault()}if(["arrowright","d"].includes(k)){s.R=true;e.preventDefault()}});
 addEventListener("keyup",e=>{const k=e.key.toLowerCase();if(["arrowup","w"].includes(k))s.gas=false;if(["arrowdown","s"," "].includes(k))s.brake=false;if(["arrowleft","a"].includes(k))s.L=false;if(["arrowright","d"].includes(k))s.R=false});
