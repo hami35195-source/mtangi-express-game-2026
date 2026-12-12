@@ -91,22 +91,50 @@ function init3D(){
   }}
   // Load local GLB placed beside index.html in app/src/main/assets/
   const loader=new THREE.GLTFLoader();
-  loader.load("mtangi_bus.glb",g=>{
-    bus=g.scene;const box=new THREE.Box3().setFromObject(bus),size=new THREE.Vector3();box.getSize(size);const center=new THREE.Vector3();box.getCenter(center);
-    bus.position.sub(center);
-    const maxDim=Math.max(size.x,size.y,size.z)||1;const scale=5.2/maxDim;bus.scale.setScalar(scale);
-    // Ground model and point its front toward the road's forward (-Z) direction.
-    bus.rotation.y=Math.PI;
-    const b2=new THREE.Box3().setFromObject(bus);bus.position.y-=b2.min.y;
-    bus.position.z=2.1;scene.add(bus);
-    threeReady=true;msg.innerHTML="Basi la 3D limepakiwa. Chagua gia <b>D</b>, kisha shikilia GESI.";
-    setTimeout(()=>{if(msg)msg.style.display="none"},3500);},undefined,err=>{
-  console.error("GLB load failed:",err);
-  const detail=err && err.message ? err.message : String(err);
-  msg.textContent="KOSA LA 3D: "+detail;
+
+const xhr=new XMLHttpRequest();
+xhr.open("GET","mtangi_bus.glb",true);
+xhr.responseType="arraybuffer";
+
+xhr.onload=function(){
+  if(xhr.status===200 || xhr.status===0){
+    loader.parse(xhr.response,"",g=>{
+      bus=g.scene;
+      const box=new THREE.Box3().setFromObject(bus);
+      const size=new THREE.Vector3();
+      box.getSize(size);
+      const center=new THREE.Vector3();
+      box.getCenter(center);
+      bus.position.sub(center);
+
+      const maxDim=Math.max(size.x,size.y,size.z)||1;
+      const scale=5.2/maxDim;
+      bus.scale.setScalar(scale);
+      bus.rotation.y=Math.PI;
+
+      const b2=new THREE.Box3().setFromObject(bus);
+      bus.position.y-=b2.min.y;
+      bus.position.z=2.1;
+      scene.add(bus);
+
+      threeReady=true;
+      msg.innerHTML="Basi la 3D limepakiwa. Chagua gia D, kisha shikilia GESI.";
+      setTimeout(()=>{if(msg)msg.style.display="none"},3500);
+    },err=>{
+      msg.textContent="Kosa la modeli: "+err.message;
+    });
+  }else{
+    msg.textContent="Faili la basi halijapatikana. Hakikisha mtangi_bus.glb lipo ndani ya assets.";
+  }
+};
+
+xhr.onerror=function(){
+  msg.textContent="Imeshindwa kusoma faili la mtangi_bus.glb.";
   fallback.style.display="block";
   fallbackSize();
-});
+};
+
+xhr.send();
   function render(){requestAnimationFrame(render);if(!renderer)return;const w=canvas.clientWidth,h=canvas.clientHeight;if(w&&h){const d=Math.min(devicePixelRatio||1,1.7);if(canvas.width!==Math.floor(w*d)||canvas.height!==Math.floor(h*d)){renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}}
    if(bus){bus.position.x=s.steer*1.45;bus.position.z=2.1;bus.rotation.z=-s.steer*.025}
    roadMarks.forEach(m=>{m.position.z+=s.v*.018;if(m.position.z>12)m.position.z=-140});
