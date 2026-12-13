@@ -196,8 +196,8 @@ function init3D(){
      bus=g.scene;
      const box=new THREE.Box3().setFromObject(bus),size=new THREE.Vector3();box.getSize(size);
      const center=new THREE.Vector3();box.getCenter(center);bus.position.sub(center);
-     // Rangi ya mwili: nyeupe ya lulu; madirisha na matairi yanaachwa kama yalivyo.
-     bus.traverse(obj=>{if(obj.isMesh){const mats=Array.isArray(obj.material)?obj.material:[obj.material];mats.forEach(mat=>{if(mat&&mat.color){const c=mat.color;const bright=(c.r+c.g+c.b)/3;if(bright>.72&&(!mat.map)){mat.color.setHex(0xf5f0e6);mat.roughness=.62;}}});}});
+     // Rangi ya mwili: nyeupe ya lulu. Tunatint pia textures angavu bila kugusa vioo/tairi.
+     bus.traverse(obj=>{if(!obj.isMesh)return;const mats=Array.isArray(obj.material)?obj.material:[obj.material];mats.forEach(mat=>{if(!mat||!mat.color)return;const n=(mat.name||'').toLowerCase();const c=mat.color;const bright=(c.r+c.g+c.b)/3;const darkGlass=bright<.42||/glass|window|tire|rubber|wheel|black|tyre/.test(n);if(!darkGlass&&bright>.48){mat.color.setHex(0xf4eee2);mat.roughness=.64;mat.metalness=Math.min(mat.metalness||0,.12);}});});
      const maxDim=Math.max(size.x,size.y,size.z)||1,scale=5.6/maxDim;bus.scale.setScalar(scale);bus.rotation.y=Math.PI;
      const W=size.x*scale,H=size.y*scale,L=size.z*scale;
      const b2=new THREE.Box3().setFromObject(bus);bus.position.y-=b2.min.y;
@@ -215,22 +215,26 @@ function init3D(){
        const tire=new THREE.Mesh(new THREE.CylinderGeometry(wheelR,wheelR,wheelW,32),rubber);tire.rotation.z=Math.PI/2;wheel.add(tire);
        const outer=new THREE.Mesh(new THREE.CylinderGeometry(wheelR*.60,wheelR*.60,wheelW*1.04,28),rim);outer.rotation.z=Math.PI/2;outer.position.x=side*wheelW*.08;wheel.add(outer);
        const cap=new THREE.Mesh(new THREE.CylinderGeometry(wheelR*.30,wheelR*.30,wheelW*1.08,20),darkRim);cap.rotation.z=Math.PI/2;cap.position.x=side*wheelW*.10;wheel.add(cap);
-       wheel.position.set(side*(W*.405+wheelW*.34),-H*.5+wheelR*.92,axle*L*.32);
+       wheel.position.set(side*(W*.405),-H*.5+wheelR*.92,axle*L*.32);
        accessory.add(wheel);wheels.push(wheel);
       }
      }
-     // Michoro ya rangi ya machungwa na nyeusi, pamoja na nembo za pembeni.
-     const orange=new THREE.MeshStandardMaterial({color:0xff9d00,roughness:.5});
-     const black=new THREE.MeshStandardMaterial({color:0x101827,roughness:.65});
+     // Livery ya kampuni: mstari mwembamba wa machungwa na navy, umewekwa karibu na mwili.
+     // Hakuna paneli ndefu za nje wala mabango yanayoelea pembeni ya basi.
+     const orange=new THREE.MeshStandardMaterial({color:0xff8a00,roughness:.48,metalness:.08});
+     const navy=new THREE.MeshStandardMaterial({color:0x101827,roughness:.58});
+     const pearl=new THREE.MeshStandardMaterial({color:0xf4eee2,roughness:.62});
+     // Mistari ya paa inaonekana kwenye kamera ya nje bila kujitokeza kama reli pembeni.
+     const roofStripe=new THREE.Mesh(new THREE.BoxGeometry(W*.105,.025,L*.70),orange);
+     roofStripe.position.set(0,H*.985,0);accessory.add(roofStripe);
+     const roofPinstripe=new THREE.Mesh(new THREE.BoxGeometry(W*.035,.028,L*.70),navy);
+     roofPinstripe.position.set(W*.095,H*.982,0);accessory.add(roofPinstripe);
+     // Mistari ya pembeni ni myembamba na inakaa ndani ya upana wa mwili.
      for(const side of [-1,1]){
-      const stripe=new THREE.Mesh(new THREE.BoxGeometry(.045,H*.105,L*.78),orange);stripe.position.set(side*(W*.505),-H*.17,0);accessory.add(stripe);
-      const lower=new THREE.Mesh(new THREE.BoxGeometry(.05,H*.095,L*.74),black);lower.position.set(side*(W*.505),-H*.31,0);accessory.add(lower);
-      // Nembo ndogo pembeni: inawekwa karibu na mwili, si kama bango refu.
-      const signCanvas=document.createElement("canvas");signCanvas.width=1024;signCanvas.height=180;
-      const ctx=signCanvas.getContext("2d");ctx.fillStyle="#ff9d00";ctx.fillRect(0,0,1024,180);ctx.fillStyle="#101827";ctx.font="900 105px Arial";ctx.textAlign="center";ctx.fillText("MTANGI EXPRESS",512,125);
-      const tex=new THREE.CanvasTexture(signCanvas);tex.colorSpace=THREE.SRGBColorSpace;
-      const sign=new THREE.Mesh(new THREE.PlaneGeometry(L*.34,H*.075),new THREE.MeshBasicMaterial({map:tex,side:THREE.DoubleSide}));
-      sign.rotation.y=side>0?Math.PI/2:-Math.PI/2;sign.position.set(side*(W*.511),-H*.015,0);accessory.add(sign);
+      const sideStripe=new THREE.Mesh(new THREE.BoxGeometry(.018,H*.045,L*.58),orange);
+      sideStripe.position.set(side*(W*.455),H*.24,0);accessory.add(sideStripe);
+      const sideNavy=new THREE.Mesh(new THREE.BoxGeometry(.02,H*.035,L*.56),navy);
+      sideNavy.position.set(side*(W*.456),H*.17,0);accessory.add(sideNavy);
      }
      // Taa za mbele/nyuma na vioo vya pembeni.
      const mirrorMat=new THREE.MeshStandardMaterial({color:0x202a32,metalness:.4,roughness:.35});
@@ -242,10 +246,10 @@ function init3D(){
       const tail=new THREE.Mesh(new THREE.BoxGeometry(W*.12,H*.06,.07),new THREE.MeshBasicMaterial({color:0xff2020}));tail.position.set(side*W*.29,H*.20,-L*.505);accessory.add(tail);
      }
      // Bumper ya mbele ya machungwa; hakuna bango linaloelea mbele ya basi.
-     const bumper=new THREE.Mesh(new THREE.BoxGeometry(W*.82,H*.055,.12),orange);bumper.position.set(0,-H*.40,L*.505);accessory.add(bumper);
+     const bumper=new THREE.Mesh(new THREE.BoxGeometry(W*.82,H*.055,.12),orange);bumper.position.set(0,-H*.40,L*.485);accessory.add(bumper);
      // Mistari myembamba ya rangi pembeni; hakuna reli/vizuizi vikubwa vinavyoning'inia.
      bus.userData.wheels=wheels;bus.userData.halfW=W*.49;bus.userData.halfL=L*.48;bus.userData.safeX=0;bus.position.z=2.1;scene.add(bus);
-     msg.innerHTML="MTANGI EXPRESS: vipimo, magurudumu na usalama wa magari vimeboreshwa.";
+     msg.innerHTML="MTANGI EXPRESS: rangi za kampuni na mwonekano wa basi vimeboreshwa.";
      setTimeout(()=>{msg.style.display="none"},4000);
     },err=>{msg.textContent="Kosa la modeli: "+(err.message||err);fallback.style.display="block";fallbackSize()});
    }else{msg.textContent="Faili mtangi_bus.glb halijapatikana.";fallback.style.display="block";fallbackSize()}
