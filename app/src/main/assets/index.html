@@ -14,7 +14,8 @@ header{min-height:62px;padding:8px 12px;background:var(--navy);display:flex;alig
 #three,#fallback{position:absolute;inset:0;width:100%;height:100%;display:block}#fallback{display:none}
 .hud{position:absolute;top:10px;left:10px;right:10px;display:flex;justify-content:space-between;gap:8px;pointer-events:none;z-index:3}
 .hud span{background:#14283b;padding:10px 12px;border-radius:12px;font-weight:800;font-size:14px}
-#message{position:absolute;left:50%;top:48%;transform:translate(-50%,-50%);background:#14283bef;padding:12px 16px;border-radius:12px;text-align:center;width:min(84%,440px);font-size:14px;line-height:1.4;pointer-events:none;z-index:4}
+#message{position:absolute;left:50%;top:68px;transform:translateX(-50%);background:#14283bef;padding:9px 13px;border-radius:12px;text-align:center;width:min(88%,420px);font-size:13px;line-height:1.35;pointer-events:none;z-index:4;box-shadow:0 4px 14px #0004}
+#message.warning{background:#7b3218ee;border:1px solid #ffb34d;color:#fff;font-weight:800}
 #panel{background:var(--navy);padding:8px 10px calc(8px + env(safe-area-inset-bottom))}
 .stats{display:grid;grid-template-columns:1fr 1.5fr 1fr;text-align:center;gap:4px;margin-bottom:8px}.stats small{display:block;color:#aeb9c7;font-size:10px;margin-bottom:3px}.stats strong{font-size:clamp(14px,4vw,19px)}
 .controls{display:grid;grid-template-columns:1.05fr 1.25fr 1fr 1fr;gap:7px;align-items:center}
@@ -60,6 +61,8 @@ button{background:#2b4057;color:#fff;touch-action:none}button:active,button.acti
 const $=id=>document.getElementById(id);
 const s={on:false,gear:"N",v:0,km:0,gas:false,brake:false,L:false,R:false,steer:0,last:0};
 const msg=$("message");
+let warningUntil=0;
+function showWarning(text,ms=1800){msg.textContent=text;msg.classList.add("warning");msg.style.display="block";warningUntil=performance.now()+ms;}
 let renderer,scene,camera,bus=null,roadMarks=[],world=[],cameraMode="outside";
 const fallback=$("fallback"),fx=fallback.getContext("2d");
 function fallbackSize(){const r=fallback.getBoundingClientRect(),d=Math.min(devicePixelRatio||1,2);fallback.width=r.width*d;fallback.height=r.height*d;fx.setTransform(d,0,0,d,0,0)}
@@ -194,14 +197,14 @@ function init3D(){
      const box=new THREE.Box3().setFromObject(bus),size=new THREE.Vector3();box.getSize(size);
      const center=new THREE.Vector3();box.getCenter(center);bus.position.sub(center);
      // Rangi ya mwili: nyeupe ya lulu; madirisha na matairi yanaachwa kama yalivyo.
-     bus.traverse(obj=>{if(obj.isMesh){const mats=Array.isArray(obj.material)?obj.material:[obj.material];mats.forEach(mat=>{if(mat&&mat.color){const c=mat.color;const bright=(c.r+c.g+c.b)/3;if(bright>.68&&(!mat.map)){mat.color.setHex(0xf2f0e8);mat.roughness=.58;}}});}});
+     bus.traverse(obj=>{if(obj.isMesh){const mats=Array.isArray(obj.material)?obj.material:[obj.material];mats.forEach(mat=>{if(mat&&mat.color){const c=mat.color;const bright=(c.r+c.g+c.b)/3;if(bright>.72&&(!mat.map)){mat.color.setHex(0xf5f0e6);mat.roughness=.62;}}});}});
      const maxDim=Math.max(size.x,size.y,size.z)||1,scale=5.6/maxDim;bus.scale.setScalar(scale);bus.rotation.y=Math.PI;
      const W=size.x*scale,H=size.y*scale,L=size.z*scale;
      const b2=new THREE.Box3().setFromObject(bus);bus.position.y-=b2.min.y;
      const accessory=new THREE.Group();bus.add(accessory);
      // Magurudumu manne: radius, upana na nafasi huhesabiwa baada ya scaling.
-     const wheelR=Math.max(.22,Math.min(H*.16,L*.105));
-     const wheelW=Math.max(.20,W*.15);
+     const wheelR=Math.max(.24,Math.min(H*.17,L*.11));
+     const wheelW=Math.max(.22,W*.16);
      const rubber=new THREE.MeshStandardMaterial({color:0x111315,roughness:.98});
      const rim=new THREE.MeshStandardMaterial({color:0xc6cbd0,metalness:.72,roughness:.28});
      const darkRim=new THREE.MeshStandardMaterial({color:0x343b43,metalness:.55,roughness:.4});
@@ -220,14 +223,14 @@ function init3D(){
      const orange=new THREE.MeshStandardMaterial({color:0xff9d00,roughness:.5});
      const black=new THREE.MeshStandardMaterial({color:0x101827,roughness:.65});
      for(const side of [-1,1]){
-      const stripe=new THREE.Mesh(new THREE.BoxGeometry(.035,H*.045,L*.78),orange);stripe.position.set(side*(W*.502),-H*.13,0);accessory.add(stripe);
-      const lower=new THREE.Mesh(new THREE.BoxGeometry(.025,H*.075,L*.70),black);lower.position.set(side*(W*.502),-H*.34,0);accessory.add(lower);
+      const stripe=new THREE.Mesh(new THREE.BoxGeometry(.045,H*.105,L*.78),orange);stripe.position.set(side*(W*.505),-H*.17,0);accessory.add(stripe);
+      const lower=new THREE.Mesh(new THREE.BoxGeometry(.05,H*.095,L*.74),black);lower.position.set(side*(W*.505),-H*.31,0);accessory.add(lower);
       // Nembo ndogo pembeni: inawekwa karibu na mwili, si kama bango refu.
       const signCanvas=document.createElement("canvas");signCanvas.width=1024;signCanvas.height=180;
       const ctx=signCanvas.getContext("2d");ctx.fillStyle="#ff9d00";ctx.fillRect(0,0,1024,180);ctx.fillStyle="#101827";ctx.font="900 105px Arial";ctx.textAlign="center";ctx.fillText("MTANGI EXPRESS",512,125);
       const tex=new THREE.CanvasTexture(signCanvas);tex.colorSpace=THREE.SRGBColorSpace;
-      const sign=new THREE.Mesh(new THREE.PlaneGeometry(L*.25,H*.055),new THREE.MeshBasicMaterial({map:tex,side:THREE.DoubleSide}));
-      sign.rotation.y=side>0?Math.PI/2:-Math.PI/2;sign.position.set(side*(W*.505),H*.02,0);accessory.add(sign);
+      const sign=new THREE.Mesh(new THREE.PlaneGeometry(L*.34,H*.075),new THREE.MeshBasicMaterial({map:tex,side:THREE.DoubleSide}));
+      sign.rotation.y=side>0?Math.PI/2:-Math.PI/2;sign.position.set(side*(W*.511),-H*.015,0);accessory.add(sign);
      }
      // Taa za mbele/nyuma na vioo vya pembeni.
      const mirrorMat=new THREE.MeshStandardMaterial({color:0x202a32,metalness:.4,roughness:.35});
@@ -241,7 +244,7 @@ function init3D(){
      // Bumper ya mbele ya machungwa; hakuna bango linaloelea mbele ya basi.
      const bumper=new THREE.Mesh(new THREE.BoxGeometry(W*.82,H*.055,.12),orange);bumper.position.set(0,-H*.40,L*.505);accessory.add(bumper);
      // Mistari myembamba ya rangi pembeni; hakuna reli/vizuizi vikubwa vinavyoning'inia.
-     bus.userData.wheels=wheels;bus.userData.halfW=W*.48;bus.userData.halfL=L*.48;bus.userData.safeX=0;bus.position.z=2.1;scene.add(bus);
+     bus.userData.wheels=wheels;bus.userData.halfW=W*.49;bus.userData.halfL=L*.48;bus.userData.safeX=0;bus.position.z=2.1;scene.add(bus);
      msg.innerHTML="MTANGI EXPRESS: vipimo, magurudumu na usalama wa magari vimeboreshwa.";
      setTimeout(()=>{msg.style.display="none"},4000);
     },err=>{msg.textContent="Kosa la modeli: "+(err.message||err);fallback.style.display="block";fallbackSize()});
@@ -254,16 +257,19 @@ function init3D(){
    if(bus){
     const wantedX=s.steer*1.25;
     bus.position.x=wantedX;bus.position.z=2.1;bus.rotation.z=-s.steer*.025;
-    // Zuia basi kuingia ndani ya gari jingine; linabaki kwenye nafasi salama.
+    // Tambua gari lililo mbele katika njia ileile: punguza mwendo kabla ya kugongana.
+    let obstacle=null,nearest=Infinity;
     for(const item of traffic){
      const dx=Math.abs(bus.position.x-item.group.position.x);
-     const dz=Math.abs(bus.position.z-item.group.position.z);
-     if(dx < bus.userData.halfW+item.halfW+.22 && dz < bus.userData.halfL+item.halfL+.35){
-      bus.position.x=bus.userData.safeX;
-      s.steer=bus.position.x/1.25;
-      msg.textContent="TAHADHARI: GARI LIPO KARIBU. PUNGUZA MWENDO.";msg.style.display="block";
+     const dz=item.group.position.z-bus.position.z;
+     const sameLane=dx < bus.userData.halfW+item.halfW+.45;
+     if(sameLane && dz < 0 && dz > -(bus.userData.halfL+item.halfL+13) && Math.abs(dz)<nearest){obstacle=item;nearest=Math.abs(dz);}
+     if(sameLane && Math.abs(dz)<bus.userData.halfL+item.halfL+.3){
+      bus.position.x=bus.userData.safeX;s.steer=bus.position.x/1.25;s.v=Math.min(s.v,2.5);
+      showWarning("TAHADHARI: GARI LIPO KARIBU. BREKI!",1400);
      }
     }
+    if(obstacle && nearest<10){s.v=Math.min(s.v,Math.max(0,(nearest-2.2)*3.2));if(nearest<7)showWarning("GARI MBELE — PUNGUZA MWENDO",1200);}
     bus.userData.safeX=bus.position.x;
     (bus.userData.wheels||[]).forEach(wheel=>{wheel.rotation.x-=s.v*.018*(s.gear==="R"?-1:1)});
    }
@@ -276,8 +282,9 @@ function init3D(){
      const dx=Math.abs(item.group.position.x-bus.position.x);
      const dz=Math.abs(item.group.position.z-bus.position.z);
      const safeZ=bus.userData.halfL+item.halfL+.55;
-     if(dx<bus.userData.halfW+item.halfW+.18 && dz<safeZ){
-      item.group.position.z=bus.position.z+(item.dir>0?-safeZ:safeZ);
+     if(dx<bus.userData.halfW+item.halfW+.28 && dz<safeZ){
+      item.group.position.z=bus.position.z+(item.group.position.z<bus.position.z?-safeZ:safeZ);
+      if(item.group.position.z<bus.position.z && item.dir<0){item.group.position.x+=item.group.position.x>0?1.2:-1.2;}
      }
     }
     // Magari mengine pia yanahifadhi nafasi; hakuna modeli inayopenyana.
@@ -296,6 +303,7 @@ function init3D(){
    }else{
     camera.position.x+=(s.steer*.28-camera.position.x)*.08;camera.position.y+=(2.55-camera.position.y)*.08;camera.position.z+=(.15-camera.position.z)*.08;camera.lookAt(s.steer*.25,2.15,-35);
    }
+   if(performance.now()>warningUntil && msg.classList.contains("warning")){msg.classList.remove("warning");msg.style.display="none";}
    renderer.render(scene,camera);
   }render();
  }catch(e){console.warn(e);fallback.style.display="block";canvas.style.display="none";fallbackSize();fallbackDraw()}
